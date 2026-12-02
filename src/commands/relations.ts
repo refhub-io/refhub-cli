@@ -1,10 +1,13 @@
 // src/commands/relations.ts
-import type { Command } from 'commander';
+import { Option, type Command } from 'commander';
 import { RefHubClient, resolveClient, run } from '../client.js';
 import { format } from '../format.js';
 import { registerRelationsScan } from './relationsScan.js';
 
-const RELATION_TYPES = 'cites|extends|builds_on|contradicts|reviews|related';
+import { RELATION_TYPES, type RelationType } from '../types.js';
+
+// commander refuses any other value, and lists these in its error and in --help.
+const typeOption = () => new Option('--type <type>', 'relation type').choices(RELATION_TYPES);
 
 export async function handleRelationsList(
   client: RefHubClient,
@@ -25,7 +28,7 @@ export async function handleRelationCreate(
   const result = await client.createRelation(vaultId, {
     publication_id: opts.pub,
     related_publication_id: opts.related,
-    relation_type: opts.type as import('../types.js').RelationType | undefined,
+    relation_type: opts.type as RelationType | undefined,
   });
   format(result, tableMode);
 }
@@ -37,7 +40,7 @@ export async function handleRelationUpdate(
   type: string,
   tableMode: boolean,
 ): Promise<void> {
-  const result = await client.updateRelation(vaultId, relationId, { relation_type: type as import('../types.js').RelationType });
+  const result = await client.updateRelation(vaultId, relationId, { relation_type: type as RelationType });
   format(result, tableMode);
 }
 
@@ -57,7 +60,7 @@ export function registerRelations(program: Command): void {
     .command('list')
     .description('List relations in a vault')
     .requiredOption('--vault <id>')
-    .option('--type <type>', RELATION_TYPES)
+    .addOption(typeOption())
     .action(async (opts, cmd) => {
       const g = cmd.optsWithGlobals();
       const client = resolveClient(g.apiKey);
@@ -70,7 +73,7 @@ export function registerRelations(program: Command): void {
     .requiredOption('--vault <id>')
     .requiredOption('--pub <publicationId>')
     .requiredOption('--related <publicationId>')
-    .option('--type <type>', RELATION_TYPES)
+    .addOption(typeOption())
     .action(async (opts, cmd) => {
       const g = cmd.optsWithGlobals();
       const client = resolveClient(g.apiKey);
@@ -82,7 +85,7 @@ export function registerRelations(program: Command): void {
     .argument('<relationId>')
     .description('Update a relation type')
     .requiredOption('--vault <id>')
-    .requiredOption('--type <type>', RELATION_TYPES)
+    .addOption(typeOption().makeOptionMandatory())
     .action(async (relationId, opts, cmd) => {
       const g = cmd.optsWithGlobals();
       const client = resolveClient(g.apiKey);

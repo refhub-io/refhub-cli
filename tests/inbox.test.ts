@@ -54,7 +54,7 @@ describe('inbox commands', () => {
     await handleInboxList(client, { page: 2, limit: 100 }, false);
     const [url] = vi.mocked(fetch).mock.calls[0]!;
     expect(String(url)).toContain('page=2');
-    expect(String(url)).toContain('limit=100');
+    expect(String(url)).toContain('per_page=100');
   });
 
   it('handleInboxCaptureDoi sends source_type doi and the doi as source_ref', async () => {

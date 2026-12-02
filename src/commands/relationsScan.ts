@@ -87,7 +87,7 @@ export async function scanItemRelations(
     if (!opts.dryRun) {
       await client.createRelation(vaultId, { publication_id: item.id, related_publication_id: matched.id, relation_type: 'cites' });
     }
-    existingRelations.push({ id: 'pending', vault_id: vaultId, publication_id: item.id, related_publication_id: matched.id, relation_type: 'cites', created_at: '', updated_at: '' });
+    existingRelations.push({ id: 'pending', publication_id: item.id, related_publication_id: matched.id, relation_type: 'cites', created_at: '' });
     created++;
   }
 
@@ -103,7 +103,7 @@ export async function scanItemRelations(
     if (!opts.dryRun) {
       await client.createRelation(vaultId, { publication_id: matched.id, related_publication_id: item.id, relation_type: 'cites' });
     }
-    existingRelations.push({ id: 'pending', vault_id: vaultId, publication_id: matched.id, related_publication_id: item.id, relation_type: 'cites', created_at: '', updated_at: '' });
+    existingRelations.push({ id: 'pending', publication_id: matched.id, related_publication_id: item.id, relation_type: 'cites', created_at: '' });
     created++;
   }
 

@@ -6,6 +6,15 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.5.0 was not tracked in this file.
 
+## [1.8.1] - 2026-12-02
+
+### Fixed
+- `relations list`, `create` and `update` refuse an unknown `--type` before calling the API, and list the allowed types: `cites`, `extends`, `builds_on`, `contradicts`, `reviews` and `related` (#25). The value used to go to the API as typed.
+- The `Tag` and `Relation` types match what the API returns. They declared fields it never sends (`Tag.vault_id`, `Tag.updated_at`, `Relation.vault_id`, `Relation.updated_at`), and lacked `Tag.depth` and `Relation.created_by`.
+
+### Changed
+- `inbox list --limit` is sent as `per_page`, the API's paging parameter for every list since API 2.9.0 (refhub-io/.netlify#47). An older API ignores it and returns its default of 50.
+
 ## [1.8.0] - 2026-11-27
 
 ### Added

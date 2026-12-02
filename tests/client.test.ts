@@ -100,6 +100,16 @@ describe('RefHubClient API-key agent routes', () => {
     expect((init.headers as Record<string, string>)['Authorization']).toBe('Bearer rhk_test_key');
   });
 
+  it('pages the inbox with per_page, like every other list (refhub-io/.netlify#47)', async () => {
+    mockFetch({ data: [] });
+    const client = new RefHubClient('rhk_test_key');
+    await client.listInbox({ page: 2, limit: 30 });
+    const parsed = new URL((vi.mocked(fetch).mock.calls[0] as [string, RequestInit])[0]);
+    expect(parsed.searchParams.get('per_page')).toBe('30');
+    expect(parsed.searchParams.get('page')).toBe('2');
+    expect(parsed.searchParams.has('limit')).toBe(false);
+  });
+
   it('uses per_page and tag query names for search/list contracts', async () => {
     mockFetch({ data: [] });
     const client = new RefHubClient('rhk_test_key');

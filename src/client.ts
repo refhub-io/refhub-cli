@@ -254,7 +254,7 @@ export class RefHubClient {
   listInbox(params: { page?: number; limit?: number } = {}) {
     const q = new URLSearchParams();
     if (params.page !== undefined) q.set('page', String(params.page));
-    if (params.limit !== undefined) q.set('limit', String(params.limit));
+    if (params.limit !== undefined) q.set('per_page', String(params.limit));
     const qs = q.toString() ? `?${q}` : '';
     return this.req<ApiResponse<InboxItem[]>>('GET', `/inbox${qs}`);
   }

@@ -1,10 +1,7 @@
-export type RelationType =
-  | 'cites'
-  | 'extends'
-  | 'builds_on'
-  | 'contradicts'
-  | 'reviews'
-  | 'related';
+/** The relation types the API accepts, in the order help text lists them (refhub-io/.netlify#48). */
+export const RELATION_TYPES = ['cites', 'extends', 'builds_on', 'contradicts', 'reviews', 'related'] as const;
+
+export type RelationType = (typeof RELATION_TYPES)[number];
 
 export interface Vault {
   id: string;
@@ -56,24 +53,24 @@ export interface Section {
   updated_at: string;
 }
 
+/** As the API returns it: tags carry no vault id or update time. */
 export interface Tag {
   id: string;
-  vault_id: string;
   name: string;
   color?: string;
-  parent_id?: string;
+  parent_id?: string | null;
+  depth?: number;
   created_at: string;
-  updated_at: string;
 }
 
+/** As the API returns it: a relation belongs to its papers, not to a vault, and isn't updated in place. */
 export interface Relation {
   id: string;
-  vault_id: string;
   publication_id: string;
   related_publication_id: string;
   relation_type: RelationType;
   created_at: string;
-  updated_at: string;
+  created_by?: string | null;
 }
 
 export interface Share {

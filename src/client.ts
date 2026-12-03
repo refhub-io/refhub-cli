@@ -28,6 +28,38 @@ export class RefHubError extends Error {
   }
 }
 
+/** The RefHubError for a failed response, with the retry hint when the API gives one. */
+async function errorFromResponse(res: Response): Promise<RefHubError> {
+  const payload = await res.json().catch(() => ({})) as Record<string, unknown>;
+  const err = (payload['error'] ?? {}) as Record<string, unknown>;
+  const details = err['details'] as Record<string, unknown> | undefined;
+  const retryAfter = typeof details?.['retry_after_seconds'] === 'number'
+    ? Number(details['retry_after_seconds'])
+    : typeof payload['retry_after_seconds'] === 'number' ? payload['retry_after_seconds'] : undefined;
+  return new RefHubError(
+    res.status,
+    String(err['code'] ?? 'unknown_error'),
+    String(err['message'] ?? `HTTP ${res.status}`),
+    String((payload['meta'] as Record<string, unknown> | undefined)?.['request_id'] ?? err['request_id'] ?? ''),
+    retryAfter,
+  );
+}
+
+/** A query string that's already encoded; `path` leaves it as is. */
+class Query {
+  constructor(readonly value: string) {}
+}
+const query = (qs: string) => new Query(qs);
+
+/** A request path with every interpolated value encoded, so an id can't change the route. */
+function path(strings: TemplateStringsArray, ...values: unknown[]): string {
+  return strings.reduce((out, part, i) => {
+    if (i === values.length) return out + part;
+    const value = values[i];
+    return out + part + (value instanceof Query ? value.value : encodeURIComponent(String(value)));
+  }, '');
+}
+
 export class RefHubClient {
   private readonly baseUrl = process.env['REFHUB_API_BASE_URL'] ?? 'https://refhub-api.netlify.app/api/v1';
   private readonly headers: Record<string, string>;
@@ -45,34 +77,13 @@ export class RefHubClient {
       headers: this.headers,
       body: body !== undefined ? JSON.stringify(body) : undefined,
     });
-    if (!res.ok) {
-      const payload = await res.json().catch(() => ({})) as Record<string, unknown>;
-      const err = (payload['error'] ?? {}) as Record<string, unknown>;
-      throw new RefHubError(
-        res.status,
-        String(err['code'] ?? 'unknown_error'),
-        String(err['message'] ?? `HTTP ${res.status}`),
-        String((payload['meta'] as Record<string, unknown> | undefined)?.['request_id'] ?? err['request_id'] ?? ''),
-        typeof (err['details'] as Record<string, unknown> | undefined)?.['retry_after_seconds'] === 'number'
-          ? Number((err['details'] as Record<string, unknown>)['retry_after_seconds'])
-          : typeof payload['retry_after_seconds'] === 'number' ? payload['retry_after_seconds'] : undefined,
-      );
-    }
+    if (!res.ok) throw await errorFromResponse(res);
     return res.json() as Promise<T>;
   }
 
   private async reqText(method: string, path: string): Promise<string> {
     const res = await fetch(`${this.baseUrl}${path}`, { method, headers: this.headers });
-    if (!res.ok) {
-      const payload = await res.json().catch(() => ({})) as Record<string, unknown>;
-      const err = (payload['error'] ?? {}) as Record<string, unknown>;
-      throw new RefHubError(
-        res.status,
-        String(err['code'] ?? 'unknown_error'),
-        String(err['message'] ?? `HTTP ${res.status}`),
-        String((payload['meta'] as Record<string, unknown> | undefined)?.['request_id'] ?? err['request_id'] ?? ''),
-      );
-    }
+    if (!res.ok) throw await errorFromResponse(res);
     return res.text();
   }
 
@@ -83,7 +94,7 @@ export class RefHubClient {
   }
 
   getVault(vaultId: string) {
-    return this.req<ApiResponse<VaultDetail>>('GET', `/vaults/${vaultId}`);
+    return this.req<ApiResponse<VaultDetail>>('GET', path`/vaults/${vaultId}`);
   }
 
   createVault(body: { name: string; description?: string; color?: string; visibility?: string; category?: string; abstract?: string }) {
@@ -91,36 +102,36 @@ export class RefHubClient {
   }
 
   updateVault(vaultId: string, body: { name?: string; description?: string; color?: string; category?: string; abstract?: string }) {
-    return this.req<ApiResponse<Vault>>('PATCH', `/vaults/${vaultId}`, body);
+    return this.req<ApiResponse<Vault>>('PATCH', path`/vaults/${vaultId}`, body);
   }
 
   deleteVault(vaultId: string) {
-    return this.req<ApiResponse<{ id: string }>>('DELETE', `/vaults/${vaultId}`);
+    return this.req<ApiResponse<{ id: string }>>('DELETE', path`/vaults/${vaultId}`);
   }
 
   /** Permanently archives the vault. There is no unarchive — this cannot be undone. */
   archiveVault(vaultId: string) {
-    return this.req<ApiResponse<Vault>>('POST', `/vaults/${vaultId}/archive`);
+    return this.req<ApiResponse<Vault>>('POST', path`/vaults/${vaultId}/archive`);
   }
 
   setVaultVisibility(vaultId: string, body: { visibility: string; public_slug?: string }) {
-    return this.req<ApiResponse<Vault>>('PATCH', `/vaults/${vaultId}/visibility`, body);
+    return this.req<ApiResponse<Vault>>('PATCH', path`/vaults/${vaultId}/visibility`, body);
   }
 
   listShares(vaultId: string) {
-    return this.req<ApiResponse<Share[]>>('GET', `/vaults/${vaultId}/shares`);
+    return this.req<ApiResponse<Share[]>>('GET', path`/vaults/${vaultId}/shares`);
   }
 
   addShare(vaultId: string, body: { email: string; role: 'viewer' | 'editor'; name?: string }) {
-    return this.req<ApiResponse<Share>>('POST', `/vaults/${vaultId}/shares`, body);
+    return this.req<ApiResponse<Share>>('POST', path`/vaults/${vaultId}/shares`, body);
   }
 
   updateShare(vaultId: string, shareId: string, body: { role: 'viewer' | 'editor' }) {
-    return this.req<ApiResponse<Share>>('PATCH', `/vaults/${vaultId}/shares/${shareId}`, body);
+    return this.req<ApiResponse<Share>>('PATCH', path`/vaults/${vaultId}/shares/${shareId}`, body);
   }
 
   removeShare(vaultId: string, shareId: string) {
-    return this.req<ApiResponse<{ id: string }>>('DELETE', `/vaults/${vaultId}/shares/${shareId}`);
+    return this.req<ApiResponse<{ id: string }>>('DELETE', path`/vaults/${vaultId}/shares/${shareId}`);
   }
 
   // ── Items ────────────────────────────────────────────────────────────────────
@@ -130,37 +141,37 @@ export class RefHubClient {
     if (params.page !== undefined) q.set('page', String(params.page));
     if (params.limit !== undefined) q.set('per_page', String(params.limit));
     const qs = q.toString() ? `?${q}` : '';
-    return this.req<ApiResponse<Item[]>>('GET', `/vaults/${vaultId}/items${qs}`);
+    return this.req<ApiResponse<Item[]>>('GET', path`/vaults/${vaultId}/items${query(qs)}`);
   }
 
   getItem(vaultId: string, itemId: string) {
-    return this.req<ApiResponse<Item>>('GET', `/vaults/${vaultId}/items/${itemId}`);
+    return this.req<ApiResponse<Item>>('GET', path`/vaults/${vaultId}/items/${itemId}`);
   }
 
   addItems(vaultId: string, items: Array<{ title: string; authors?: string[]; year?: number; doi?: string; url?: string; tag_ids?: string[]; notes?: string; pdf_url?: string }>) {
-    return this.req<ApiResponse<Item[]>>('POST', `/vaults/${vaultId}/items`, { items });
+    return this.req<ApiResponse<Item[]>>('POST', path`/vaults/${vaultId}/items`, { items });
   }
 
   updateItem(vaultId: string, itemId: string, body: {
     title?: string; authors?: string[]; year?: number; doi?: string; url?: string; tag_ids?: string[]; notes?: string; pdf_url?: string;
     section_id?: string | null; section_position?: number; featured?: boolean; featured_note?: string | null;
   }) {
-    return this.req<ApiResponse<Item>>('PATCH', `/vaults/${vaultId}/items/${itemId}`, body);
+    return this.req<ApiResponse<Item>>('PATCH', path`/vaults/${vaultId}/items/${itemId}`, body);
   }
 
   deleteItem(vaultId: string, itemId: string) {
-    return this.req<ApiResponse<{ id: string }>>('DELETE', `/vaults/${vaultId}/items/${itemId}`);
+    return this.req<ApiResponse<{ id: string }>>('DELETE', path`/vaults/${vaultId}/items/${itemId}`);
   }
 
   upsertItems(vaultId: string, items: unknown[], idempotencyKey?: string) {
-    return this.req<ApiResponse<UpsertResult>>('POST', `/vaults/${vaultId}/items/upsert`, {
+    return this.req<ApiResponse<UpsertResult>>('POST', path`/vaults/${vaultId}/items/upsert`, {
       items,
       ...(idempotencyKey ? { idempotency_key: idempotencyKey } : {}),
     });
   }
 
   previewImport(vaultId: string, items: unknown[]) {
-    return this.req<ApiResponse<PreviewResult>>('POST', `/vaults/${vaultId}/items/import-preview`, { items });
+    return this.req<ApiResponse<PreviewResult>>('POST', path`/vaults/${vaultId}/items/import-preview`, { items });
   }
 
   searchItems(vaultId: string, params: { q?: string; author?: string; year?: number; doi?: string; tag_id?: string; page?: number; limit?: number }) {
@@ -173,78 +184,78 @@ export class RefHubClient {
     if (params.page !== undefined) q.set('page', String(params.page));
     if (params.limit !== undefined) q.set('per_page', String(params.limit));
     const qs = q.toString() ? `?${q}` : '';
-    return this.req<ApiResponse<Item[]>>('GET', `/vaults/${vaultId}/search${qs}`);
+    return this.req<ApiResponse<Item[]>>('GET', path`/vaults/${vaultId}/search${query(qs)}`);
   }
 
   getStats(vaultId: string) {
-    return this.req<ApiResponse<VaultStats>>('GET', `/vaults/${vaultId}/stats`);
+    return this.req<ApiResponse<VaultStats>>('GET', path`/vaults/${vaultId}/stats`);
   }
 
   getChanges(vaultId: string, since: string) {
-    return this.req<ApiResponse<Item[]>>('GET', `/vaults/${vaultId}/changes?since=${encodeURIComponent(since)}`);
+    return this.req<ApiResponse<Item[]>>('GET', path`/vaults/${vaultId}/changes?since=${since}`);
   }
 
   // ── Tags ─────────────────────────────────────────────────────────────────────
 
   listTags(vaultId: string) {
-    return this.req<ApiResponse<Tag[]>>('GET', `/vaults/${vaultId}/tags`);
+    return this.req<ApiResponse<Tag[]>>('GET', path`/vaults/${vaultId}/tags`);
   }
 
   createTag(vaultId: string, body: { name: string; color?: string; parent_id?: string }) {
-    return this.req<ApiResponse<Tag>>('POST', `/vaults/${vaultId}/tags`, body);
+    return this.req<ApiResponse<Tag>>('POST', path`/vaults/${vaultId}/tags`, body);
   }
 
   updateTag(vaultId: string, tagId: string, body: { name?: string; color?: string; parent_id?: string }) {
-    return this.req<ApiResponse<Tag>>('PATCH', `/vaults/${vaultId}/tags/${tagId}`, body);
+    return this.req<ApiResponse<Tag>>('PATCH', path`/vaults/${vaultId}/tags/${tagId}`, body);
   }
 
   deleteTag(vaultId: string, tagId: string) {
-    return this.req<ApiResponse<{ id: string }>>('DELETE', `/vaults/${vaultId}/tags/${tagId}`);
+    return this.req<ApiResponse<{ id: string }>>('DELETE', path`/vaults/${vaultId}/tags/${tagId}`);
   }
 
   attachTags(vaultId: string, itemId: string, tagIds: string[]) {
-    return this.req<ApiResponse<{ item_id: string; tag_ids: string[] }>>('POST', `/vaults/${vaultId}/tags/attach`, { item_id: itemId, tag_ids: tagIds });
+    return this.req<ApiResponse<{ item_id: string; tag_ids: string[] }>>('POST', path`/vaults/${vaultId}/tags/attach`, { item_id: itemId, tag_ids: tagIds });
   }
 
   detachTags(vaultId: string, itemId: string, tagIds: string[]) {
-    return this.req<ApiResponse<{ item_id: string; tag_ids: string[] }>>('POST', `/vaults/${vaultId}/tags/detach`, { item_id: itemId, tag_ids: tagIds });
+    return this.req<ApiResponse<{ item_id: string; tag_ids: string[] }>>('POST', path`/vaults/${vaultId}/tags/detach`, { item_id: itemId, tag_ids: tagIds });
   }
 
   // ── Sections ─────────────────────────────────────────────────────────────────
 
   listSections(vaultId: string) {
-    return this.req<ApiResponse<Section[]>>('GET', `/vaults/${vaultId}/sections`);
+    return this.req<ApiResponse<Section[]>>('GET', path`/vaults/${vaultId}/sections`);
   }
 
   createSection(vaultId: string, body: { name: string; description?: string; position?: number }) {
-    return this.req<ApiResponse<Section>>('POST', `/vaults/${vaultId}/sections`, body);
+    return this.req<ApiResponse<Section>>('POST', path`/vaults/${vaultId}/sections`, body);
   }
 
   updateSection(vaultId: string, sectionId: string, body: { name?: string; description?: string; position?: number }) {
-    return this.req<ApiResponse<Section>>('PATCH', `/vaults/${vaultId}/sections/${sectionId}`, body);
+    return this.req<ApiResponse<Section>>('PATCH', path`/vaults/${vaultId}/sections/${sectionId}`, body);
   }
 
   deleteSection(vaultId: string, sectionId: string) {
-    return this.req<ApiResponse<{ id: string }>>('DELETE', `/vaults/${vaultId}/sections/${sectionId}`);
+    return this.req<ApiResponse<{ id: string }>>('DELETE', path`/vaults/${vaultId}/sections/${sectionId}`);
   }
 
   // ── Relations ────────────────────────────────────────────────────────────────
 
   listRelations(vaultId: string, type?: string) {
     const qs = type ? `?type=${encodeURIComponent(type)}` : '';
-    return this.req<ApiResponse<Relation[]>>('GET', `/vaults/${vaultId}/relations${qs}`);
+    return this.req<ApiResponse<Relation[]>>('GET', path`/vaults/${vaultId}/relations${query(qs)}`);
   }
 
   createRelation(vaultId: string, body: { publication_id: string; related_publication_id: string; relation_type?: RelationType }) {
-    return this.req<ApiResponse<Relation>>('POST', `/vaults/${vaultId}/relations`, body);
+    return this.req<ApiResponse<Relation>>('POST', path`/vaults/${vaultId}/relations`, body);
   }
 
   updateRelation(vaultId: string, relationId: string, body: { relation_type: RelationType }) {
-    return this.req<ApiResponse<Relation>>('PATCH', `/vaults/${vaultId}/relations/${relationId}`, body);
+    return this.req<ApiResponse<Relation>>('PATCH', path`/vaults/${vaultId}/relations/${relationId}`, body);
   }
 
   deleteRelation(vaultId: string, relationId: string) {
-    return this.req<ApiResponse<{ id: string }>>('DELETE', `/vaults/${vaultId}/relations/${relationId}`);
+    return this.req<ApiResponse<{ id: string }>>('DELETE', path`/vaults/${vaultId}/relations/${relationId}`);
   }
 
   // ── Inbox ────────────────────────────────────────────────────────────────────
@@ -256,7 +267,7 @@ export class RefHubClient {
     if (params.page !== undefined) q.set('page', String(params.page));
     if (params.limit !== undefined) q.set('per_page', String(params.limit));
     const qs = q.toString() ? `?${q}` : '';
-    return this.req<ApiResponse<InboxItem[]>>('GET', `/inbox${qs}`);
+    return this.req<ApiResponse<InboxItem[]>>('GET', path`/inbox${query(qs)}`);
   }
 
   captureInboxDoi(doi: string) {
@@ -273,44 +284,44 @@ export class RefHubClient {
 
   acceptInboxItem(itemId: string, vaultId: string, tagIds: string[] = []) {
     return this.req<ApiResponse<{ vault_publication_id: string; publication_id: string }>>(
-      'POST', `/inbox/${itemId}/accept`, { vault_id: vaultId, tag_ids: tagIds },
+      'POST', path`/inbox/${itemId}/accept`, { vault_id: vaultId, tag_ids: tagIds },
     );
   }
 
   rejectInboxItem(itemId: string) {
-    return this.req<ApiResponse<{ id: string }>>('POST', `/inbox/${itemId}/reject`);
+    return this.req<ApiResponse<{ id: string }>>('POST', path`/inbox/${itemId}/reject`);
   }
 
   mergeInboxItem(itemId: string) {
-    return this.req<ApiResponse<{ id: string; filed_publication_id: string }>>('POST', `/inbox/${itemId}/merge`);
+    return this.req<ApiResponse<{ id: string; filed_publication_id: string }>>('POST', path`/inbox/${itemId}/merge`);
   }
 
   postponeInboxItem(itemId: string) {
-    return this.req<ApiResponse<{ id: string; sort_order: number }>>('POST', `/inbox/${itemId}/postpone`);
+    return this.req<ApiResponse<{ id: string; sort_order: number }>>('POST', path`/inbox/${itemId}/postpone`);
   }
 
   deleteInboxItem(itemId: string) {
-    return this.req<ApiResponse<{ id: string }>>('DELETE', `/inbox/${itemId}`);
+    return this.req<ApiResponse<{ id: string }>>('DELETE', path`/inbox/${itemId}`);
   }
 
   // ── Import ───────────────────────────────────────────────────────────────────
 
   importDoi(vaultId: string, doi: string, tagIds: string[] = []) {
-    return this.req<ApiResponse<{ item: Item }>>('POST', `/vaults/${vaultId}/import/doi`, { doi, tag_ids: tagIds });
+    return this.req<ApiResponse<{ item: Item }>>('POST', path`/vaults/${vaultId}/import/doi`, { doi, tag_ids: tagIds });
   }
 
   importBibtex(vaultId: string, bibtex: string, tagIds: string[] = []) {
-    return this.req<ApiResponse<BibTeXImportResult>>('POST', `/vaults/${vaultId}/import/bibtex`, { bibtex, tag_ids: tagIds });
+    return this.req<ApiResponse<BibTeXImportResult>>('POST', path`/vaults/${vaultId}/import/bibtex`, { bibtex, tag_ids: tagIds });
   }
 
   importUrl(vaultId: string, url: string, tagIds: string[] = []) {
-    return this.req<ApiResponse<{ item: Item }>>('POST', `/vaults/${vaultId}/import/url`, { url, tag_ids: tagIds });
+    return this.req<ApiResponse<{ item: Item }>>('POST', path`/vaults/${vaultId}/import/url`, { url, tag_ids: tagIds });
   }
 
   // ── Export ───────────────────────────────────────────────────────────────────
 
   exportVault(vaultId: string, format: 'json' | 'bibtex' = 'json') {
-    return this.reqText('GET', `/vaults/${vaultId}/export?format=${format}`);
+    return this.reqText('GET', path`/vaults/${vaultId}/export?format=${format}`);
   }
 
   // ── Audit ────────────────────────────────────────────────────────────────────
@@ -322,7 +333,7 @@ export class RefHubClient {
     if (params.limit !== undefined) q.set('per_page', String(params.limit));
     if (params.page !== undefined) q.set('page', String(params.page));
     const qs = q.toString() ? `?${q}` : '';
-    return this.req<ApiResponse<AuditEntry[]>>('GET', `/vaults/${vaultId}/audit${qs}`);
+    return this.req<ApiResponse<AuditEntry[]>>('GET', path`/vaults/${vaultId}/audit${query(qs)}`);
   }
 
   // ── Semantic Scholar discovery/enrichment ──────────────────────────────────
@@ -354,7 +365,7 @@ export class RefHubClient {
   semanticScholarPaperList(kind: 'recommendations' | 'related' | 'references' | 'citations' | 'cited-by', paperId: string, limit?: number) {
     return this.req<ApiResponse<SemanticScholarPaper[]>>(
       'POST',
-      `/semantic-scholar/${kind}`,
+      path`/semantic-scholar/${kind}`,
       { paper_id: paperId, ...(limit !== undefined ? { limit } : {}) },
     );
   }
@@ -362,7 +373,7 @@ export class RefHubClient {
   createItemPdfUploadSession(vaultId: string, itemId: string): Promise<ApiResponse<PdfUploadSession>> {
     return this.req<ApiResponse<PdfUploadSession>>(
       'POST',
-      `/vaults/${encodeURIComponent(vaultId)}/items/${encodeURIComponent(itemId)}/pdf/session`,
+      path`/vaults/${vaultId}/items/${itemId}/pdf/session`,
       {},
     );
   }
@@ -374,7 +385,7 @@ export class RefHubClient {
   ): Promise<ApiResponse<PdfUploadResult>> {
     return this.req<ApiResponse<PdfUploadResult>>(
       'POST',
-      `/vaults/${encodeURIComponent(vaultId)}/items/${encodeURIComponent(itemId)}/pdf/complete`,
+      path`/vaults/${vaultId}/items/${itemId}/pdf/complete`,
       body,
     );
   }

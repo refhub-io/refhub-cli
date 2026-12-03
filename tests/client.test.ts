@@ -66,6 +66,24 @@ describe('RefHubClient', () => {
 describe('resolveClient', () => {
   afterEach(() => vi.unstubAllGlobals());
 
+  it('keeps retry_after_seconds on a rate-limited export too', async () => {
+    mockFetch({ error: { code: 'rate_limited', message: 'Slow down', details: { retry_after_seconds: 7 } }, meta: { request_id: 'req-9' } }, false, 429);
+    const client = new RefHubClient('rhk_test_key');
+    await expect(client.exportVault('v1', 'bibtex')).rejects.toMatchObject({
+      status: 429, code: 'rate_limited', message: 'Slow down', request_id: 'req-9', retry_after_seconds: 7,
+    });
+  });
+
+  it('encodes ids in every path, so an id can\'t change the route', async () => {
+    mockFetch({ data: {} });
+    const client = new RefHubClient('rhk_test_key');
+    await client.getVault('a/b?c');
+    await client.getItem('v 1', 'i#1');
+    await client.exportVault('x/y', 'json');
+    const urls = vi.mocked(fetch).mock.calls.map(([u]) => String(u).replace(/^.*\/api\/v1/, ''));
+    expect(urls).toEqual(['/vaults/a%2Fb%3Fc', '/vaults/v%201/items/i%231', '/vaults/x%2Fy/export?format=json']);
+  });
+
   it('returns a client when --api-key is passed', () => {
     const client = resolveClient('rhk_explicit');
     expect(client).toBeInstanceOf(RefHubClient);

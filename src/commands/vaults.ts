@@ -1,6 +1,6 @@
 // src/commands/vaults.ts
 import type { Command } from 'commander';
-import { RefHubClient, resolveClient, run } from '../client.js';
+import { RefHubClient, UsageError, action } from '../client.js';
 import { format } from '../format.js';
 
 export async function handleVaultsList(client: RefHubClient, tableMode: boolean): Promise<void> {
@@ -50,8 +50,7 @@ export async function handleVaultDelete(
   confirmed: boolean,
 ): Promise<void> {
   if (!confirmed) {
-    process.stderr.write(JSON.stringify({ error: { code: 'confirm_required', message: 'Pass --confirm to acknowledge this is a hard delete with no undo.' } }) + '\n');
-    process.exit(2);
+    throw new UsageError('confirm_required', 'Pass --confirm to acknowledge this is a hard delete with no undo.');
   }
   const result = await client.deleteVault(vaultId);
   format(result, false);
@@ -64,8 +63,7 @@ export async function handleVaultArchive(
   tableMode: boolean,
 ): Promise<void> {
   if (!confirmed) {
-    process.stderr.write(JSON.stringify({ error: { code: 'confirm_required', message: 'Pass --confirm to acknowledge this is permanent: archiving makes the vault read-only forever (items/tags/relations/shares) and cannot be undone (no unarchive).' } }) + '\n');
-    process.exit(2);
+    throw new UsageError('confirm_required', 'Pass --confirm to acknowledge this is permanent: archiving makes the vault read-only forever (items/tags/relations/shares) and cannot be undone (no unarchive).');
   }
   const result = await client.archiveVault(vaultId);
   format(result, tableMode);
@@ -124,21 +122,19 @@ export function registerVaults(program: Command): void {
   vaults
     .command('list')
     .description('List all accessible vaults')
-    .action(async (opts, cmd) => {
-      const g = cmd.optsWithGlobals();
-      const client = resolveClient(g.apiKey);
-      await run(() => handleVaultsList(client, g.table ?? false));
-    });
+    .action(action(async ({ opts, g, getClient }) => {
+      const client = getClient();
+      await handleVaultsList(client, g.table ?? false);
+    }));
 
   vaults
     .command('get')
     .argument('<vaultId>')
     .description('Read one vault with full contents')
-    .action(async (vaultId, opts, cmd) => {
-      const g = cmd.optsWithGlobals();
-      const client = resolveClient(g.apiKey);
-      await run(() => handleVaultGet(client, vaultId, g.table ?? false));
-    });
+    .action(action(async ({ args: [vaultId], opts, g, getClient }) => {
+      const client = getClient();
+      await handleVaultGet(client, vaultId, g.table ?? false);
+    }));
 
   vaults
     .command('create')
@@ -149,11 +145,10 @@ export function registerVaults(program: Command): void {
     .option('--visibility <visibility>', 'private|protected|public')
     .option('--category <category>')
     .option('--abstract <abstract>')
-    .action(async (opts, cmd) => {
-      const g = cmd.optsWithGlobals();
-      const client = resolveClient(g.apiKey);
-      await run(() => handleVaultCreate(client, opts as { name: string; description?: string; color?: string; visibility?: string; category?: string; abstract?: string }, g.table ?? false));
-    });
+    .action(action(async ({ opts, g, getClient }) => {
+      const client = getClient();
+      await handleVaultCreate(client, opts as { name: string; description?: string; color?: string; visibility?: string; category?: string; abstract?: string }, g.table ?? false);
+    }));
 
   vaults
     .command('update')
@@ -164,33 +159,30 @@ export function registerVaults(program: Command): void {
     .option('--color <color>')
     .option('--category <category>')
     .option('--abstract <abstract>')
-    .action(async (vaultId, opts, cmd) => {
-      const g = cmd.optsWithGlobals();
-      const client = resolveClient(g.apiKey);
-      await run(() => handleVaultUpdate(client, vaultId, opts as { name?: string; description?: string; color?: string; category?: string; abstract?: string }, g.table ?? false));
-    });
+    .action(action(async ({ args: [vaultId], opts, g, getClient }) => {
+      const client = getClient();
+      await handleVaultUpdate(client, vaultId, opts as { name?: string; description?: string; color?: string; category?: string; abstract?: string }, g.table ?? false);
+    }));
 
   vaults
     .command('delete')
     .argument('<vaultId>')
     .description('Delete a vault (hard delete, no undo)')
     .option('--confirm', 'required: acknowledge this is a permanent deletion')
-    .action(async (vaultId, opts, cmd) => {
-      const g = cmd.optsWithGlobals();
-      const client = resolveClient(g.apiKey);
-      await run(() => handleVaultDelete(client, vaultId, opts.confirm ?? false));
-    });
+    .action(action(async ({ args: [vaultId], opts, g, getClient }) => {
+      const client = getClient();
+      await handleVaultDelete(client, vaultId, opts.confirm ?? false);
+    }));
 
   vaults
     .command('archive')
     .argument('<vaultId>')
     .description('Permanently archive a vault (read-only forever, no unarchive)')
     .option('--confirm', 'required: acknowledge this cannot be undone')
-    .action(async (vaultId, opts, cmd) => {
-      const g = cmd.optsWithGlobals();
-      const client = resolveClient(g.apiKey);
-      await run(() => handleVaultArchive(client, vaultId, opts.confirm ?? false, g.table ?? false));
-    });
+    .action(action(async ({ args: [vaultId], opts, g, getClient }) => {
+      const client = getClient();
+      await handleVaultArchive(client, vaultId, opts.confirm ?? false, g.table ?? false);
+    }));
 
   vaults
     .command('visibility')
@@ -198,11 +190,10 @@ export function registerVaults(program: Command): void {
     .description('Set vault visibility')
     .requiredOption('--visibility <visibility>', 'private|protected|public')
     .option('--slug <slug>', 'public_slug for public vaults')
-    .action(async (vaultId, opts, cmd) => {
-      const g = cmd.optsWithGlobals();
-      const client = resolveClient(g.apiKey);
-      await run(() => handleVaultVisibility(client, vaultId, { visibility: opts.visibility, slug: opts.slug }, g.table ?? false));
-    });
+    .action(action(async ({ args: [vaultId], opts, g, getClient }) => {
+      const client = getClient();
+      await handleVaultVisibility(client, vaultId, { visibility: opts.visibility, slug: opts.slug }, g.table ?? false);
+    }));
 
   const shares = vaults.command('shares').description('Manage vault collaborators');
 
@@ -210,11 +201,10 @@ export function registerVaults(program: Command): void {
     .command('list')
     .argument('<vaultId>')
     .description('List vault collaborators')
-    .action(async (vaultId, opts, cmd) => {
-      const g = cmd.optsWithGlobals();
-      const client = resolveClient(g.apiKey);
-      await run(() => handleSharesList(client, vaultId, g.table ?? false));
-    });
+    .action(action(async ({ args: [vaultId], opts, g, getClient }) => {
+      const client = getClient();
+      await handleSharesList(client, vaultId, g.table ?? false);
+    }));
 
   shares
     .command('add')
@@ -223,11 +213,10 @@ export function registerVaults(program: Command): void {
     .requiredOption('--email <email>')
     .requiredOption('--role <role>', 'viewer|editor')
     .option('--name <name>')
-    .action(async (vaultId, opts, cmd) => {
-      const g = cmd.optsWithGlobals();
-      const client = resolveClient(g.apiKey);
-      await run(() => handleShareAdd(client, vaultId, { email: opts.email, role: opts.role, name: opts.name }, g.table ?? false));
-    });
+    .action(action(async ({ args: [vaultId], opts, g, getClient }) => {
+      const client = getClient();
+      await handleShareAdd(client, vaultId, { email: opts.email, role: opts.role, name: opts.name }, g.table ?? false);
+    }));
 
   shares
     .command('update')
@@ -235,20 +224,18 @@ export function registerVaults(program: Command): void {
     .argument('<shareId>')
     .description('Update a collaborator role')
     .requiredOption('--role <role>', 'viewer|editor')
-    .action(async (vaultId, shareId, opts, cmd) => {
-      const g = cmd.optsWithGlobals();
-      const client = resolveClient(g.apiKey);
-      await run(() => handleShareUpdate(client, vaultId, shareId, opts.role, g.table ?? false));
-    });
+    .action(action(async ({ args: [vaultId, shareId], opts, g, getClient }) => {
+      const client = getClient();
+      await handleShareUpdate(client, vaultId, shareId, opts.role, g.table ?? false);
+    }));
 
   shares
     .command('remove')
     .argument('<vaultId>')
     .argument('<shareId>')
     .description('Remove a collaborator')
-    .action(async (vaultId, shareId, opts, cmd) => {
-      const g = cmd.optsWithGlobals();
-      const client = resolveClient(g.apiKey);
-      await run(() => handleShareRemove(client, vaultId, shareId));
-    });
+    .action(action(async ({ args: [vaultId, shareId], opts, g, getClient }) => {
+      const client = getClient();
+      await handleShareRemove(client, vaultId, shareId);
+    }));
 }

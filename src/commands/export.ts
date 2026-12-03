@@ -1,6 +1,6 @@
 // src/commands/export.ts
 import type { Command } from 'commander';
-import { RefHubClient, resolveClient, run } from '../client.js';
+import { RefHubClient, UsageError, action } from '../client.js';
 
 export async function handleExport(
   client: RefHubClient,
@@ -17,16 +17,12 @@ export function registerExport(program: Command): void {
     .description('Export a vault as JSON or BibTeX')
     .requiredOption('--vault <id>')
     .option('--format <format>', 'json|bibtex', 'json')
-    .action(async (opts, cmd) => {
-      const g = cmd.optsWithGlobals();
-      const client = resolveClient(g.apiKey);
+    .action(action(async ({ opts, g, getClient }) => {
+      const client = getClient();
       if (opts.format !== 'json' && opts.format !== 'bibtex') {
-        process.stderr.write(
-          JSON.stringify({ error: { code: 'invalid_format', message: `Unknown format '${opts.format}'. Use json or bibtex.` } }) + '\n',
-        );
-        process.exit(2);
+        throw new UsageError('invalid_format', `Unknown format '${opts.format}'. Use json or bibtex.`);
       }
       const fmt = opts.format as 'json' | 'bibtex';
-      await run(() => handleExport(client, opts.vault, fmt));
-    });
+      await handleExport(client, opts.vault, fmt);
+    }));
 }

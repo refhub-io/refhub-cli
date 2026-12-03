@@ -128,9 +128,8 @@ describe('item commands', () => {
   });
 
   it('handleItemDelete requires --confirm', async () => {
-    const exitSpy = vi.spyOn(process, 'exit').mockImplementation(() => { throw new Error('exit'); });
-    await expect(handleItemDelete(client, 'v1', 'i1', false)).rejects.toThrow('exit');
-    expect(exitSpy).toHaveBeenCalledWith(2);
+    // A usage error: run() prints it as { error: { code, message } } and exits 2.
+    await expect(handleItemDelete(client, 'v1', 'i1', false)).rejects.toMatchObject({ name: 'UsageError', code: 'confirm_required' });
   });
 
   it('handleItemUpsert reads items from JSON file and sends to upsert endpoint', async () => {
@@ -199,9 +198,8 @@ describe('item authors and empty values', () => {
   });
 
   it('rejects --author and --authors together', async () => {
-    const exitSpy = vi.spyOn(process, 'exit').mockImplementation(() => { throw new Error('exit'); });
-    await expect(handleItemAdd(client, 'v1', { title: 'T', author: ['A'], authors: 'B' }, false)).rejects.toThrow('exit');
-    expect(exitSpy).toHaveBeenCalledWith(2);
+    // A usage error: run() prints it as { error: { code, message } } and exits 2.
+    await expect(handleItemAdd(client, 'v1', { title: 'T', author: ['A'], authors: 'B' }, false)).rejects.toMatchObject({ name: 'UsageError', code: 'invalid_options' });
   });
 
   it('add leaves out empty optional values', async () => {
@@ -211,9 +209,8 @@ describe('item authors and empty values', () => {
   });
 
   it('add rejects an empty --title', async () => {
-    const exitSpy = vi.spyOn(process, 'exit').mockImplementation(() => { throw new Error('exit'); });
-    await expect(handleItemAdd(client, 'v1', { title: '  ' }, false)).rejects.toThrow('exit');
-    expect(exitSpy).toHaveBeenCalledWith(2);
+    // A usage error: run() prints it as { error: { code, message } } and exits 2.
+    await expect(handleItemAdd(client, 'v1', { title: '  ' }, false)).rejects.toMatchObject({ name: 'UsageError', code: 'invalid_value' });
   });
 
   it('update clears every optional field given an empty value', async () => {
@@ -223,9 +220,8 @@ describe('item authors and empty values', () => {
   });
 
   it('update rejects an empty --title', async () => {
-    const exitSpy = vi.spyOn(process, 'exit').mockImplementation(() => { throw new Error('exit'); });
-    await expect(handleItemUpdate(client, 'v1', 'i1', { title: '' }, false)).rejects.toThrow('exit');
-    expect(exitSpy).toHaveBeenCalledWith(2);
+    // A usage error: run() prints it as { error: { code, message } } and exits 2.
+    await expect(handleItemUpdate(client, 'v1', 'i1', { title: '' }, false)).rejects.toMatchObject({ name: 'UsageError', code: 'invalid_value' });
   });
 
   it('--year parses whole years, treats "" as no year, and rejects anything else', () => {

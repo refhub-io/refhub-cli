@@ -1,6 +1,6 @@
 // src/commands/enrich.ts
 import type { Command } from 'commander';
-import { RefHubClient, resolveClient, run } from '../client.js';
+import { RefHubClient, action } from '../client.js';
 import type { Item } from '../types.js';
 
 export async function enrichItem(
@@ -44,46 +44,44 @@ export function registerEnrich(program: Command): void {
     .requiredOption('--vault <id>', 'vault to enrich')
     .option('--item <itemId>', 'enrich a single item instead of the whole vault')
     .option('--dry-run', 'show what would be updated without writing')
-    .action(async (opts, cmd) => {
-      const g = cmd.optsWithGlobals();
-      const client = resolveClient(g.apiKey);
+    .action(action(async ({ opts, g, getClient }) => {
+      const client = getClient();
       const dryRun = opts.dryRun ?? false;
 
-      await run(async () => {
-        let items: Item[];
+      let items: Item[];
 
-        if (opts.item) {
-          const result = await client.getItem(opts.vault, opts.item);
-          items = [result.data];
-        } else {
-          const result = await client.listItems(opts.vault);
-          items = result.data;
-        }
+      if (opts.item) {
+        const result = await client.getItem(opts.vault, opts.item);
+        items = [result.data];
+      } else {
+        const result = await client.listItems(opts.vault);
+        items = result.data;
+      }
 
-        const withDoi = items.filter((i) => i.doi);
-        if (withDoi.length === 0) {
-          process.stdout.write(JSON.stringify({ data: { enriched: 0, skipped: 0, not_found: 0, no_missing_fields: 0, message: 'No items with a DOI found.' } }, null, 2) + '\n');
-          return;
-        }
+      const withDoi = items.filter((i) => i.doi);
+      if (withDoi.length === 0) {
+        process.stdout.write(JSON.stringify({ data: { enriched: 0, skipped: 0, not_found: 0, no_missing_fields: 0, message: 'No items with a DOI found.' } }, null, 2) + '\n');
+        return;
+      }
 
-        const counts = { enriched: 0, skipped: 0, not_found: 0, no_missing_fields: 0 };
-        const enriched: string[] = [];
+      const counts = { enriched: 0, skipped: 0, not_found: 0, no_missing_fields: 0 };
+      const enriched: string[] = [];
 
-        for (const item of withDoi) {
-          const outcome = await enrichItem(item, client, opts.vault, dryRun);
-          counts[outcome]++;
-          if (outcome === 'enriched') enriched.push(item.id);
-          // 1 req/s to respect Semantic Scholar rate limit
-          await new Promise((r) => setTimeout(r, 1000));
-        }
+      for (const item of withDoi) {
+        const outcome = await enrichItem(item, client, opts.vault, dryRun);
+        counts[outcome]++;
+        if (outcome === 'enriched') enriched.push(item.id);
+        // 1 req/s to respect Semantic Scholar rate limit
+        await new Promise((r) => setTimeout(r, 1000));
+      }
 
-        process.stdout.write(JSON.stringify({
-          data: {
-            dry_run: dryRun,
-            ...counts,
-            enriched_ids: enriched,
-          },
-        }, null, 2) + '\n');
-      });
-    });
+      process.stdout.write(JSON.stringify({
+        data: {
+          dry_run: dryRun,
+          ...counts,
+          enriched_ids: enriched,
+        },
+      }, null, 2) + '\n');
+
+    }));
 }

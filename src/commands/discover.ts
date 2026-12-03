@@ -1,7 +1,7 @@
 // src/commands/discover.ts
 import type { Command } from 'commander';
 import { readFileSync } from 'fs';
-import { RefHubClient, resolveClient, run } from '../client.js';
+import { RefHubClient, UsageError, action } from '../client.js';
 import { format } from '../format.js';
 import type { SemanticScholarPaper } from '../types.js';
 
@@ -63,8 +63,7 @@ export async function handleDiscoverAdd(
 ): Promise<void> {
   const papers = JSON.parse(readFileSync(filePath, 'utf8')) as SemanticScholarPaper[];
   if (!Array.isArray(papers)) {
-    process.stderr.write(JSON.stringify({ error: { code: 'invalid_file', message: 'File must contain a JSON array of Semantic Scholar paper results.' } }) + '\n');
-    process.exit(2);
+    throw new UsageError('invalid_file', 'File must contain a JSON array of Semantic Scholar paper results.');
   }
   const result = await client.upsertItems(vaultId, papers.map(paperToItem), idempotencyKey);
   format(result, tableMode);
@@ -76,11 +75,10 @@ function addPaperListCommand(discover: Command, name: 'recommendations' | 'relat
     .description(description)
     .requiredOption('--paper <paperId>', 'Semantic Scholar paper id, DOI:<doi>, or other supported paper identifier')
     .option('--limit <n>', 'result limit, 1-25', (v) => parseInt(v, 10))
-    .action(async (opts, cmd) => {
-      const g = cmd.optsWithGlobals();
-      const client = resolveClient(g.apiKey);
-      await run(() => handleDiscoverList(client, name, opts.paper, opts.limit, g.table ?? false));
-    });
+    .action(action(async ({ opts, g, getClient }) => {
+      const client = getClient();
+      await handleDiscoverList(client, name, opts.paper, opts.limit, g.table ?? false);
+    }));
 }
 
 export function registerDiscover(program: Command): void {
@@ -91,26 +89,23 @@ export function registerDiscover(program: Command): void {
     .description('Search Semantic Scholar by keyword/topic')
     .requiredOption('--query <query>', 'keyword/topic query')
     .option('--limit <n>', 'result limit, 1-25', (v) => parseInt(v, 10))
-    .action(async (opts, cmd) => {
-      const g = cmd.optsWithGlobals();
-      const client = resolveClient(g.apiKey);
-      await run(() => handleDiscoverSearch(client, opts.query, opts.limit, g.table ?? false));
-    });
+    .action(action(async ({ opts, g, getClient }) => {
+      const client = getClient();
+      await handleDiscoverSearch(client, opts.query, opts.limit, g.table ?? false);
+    }));
 
   discover
     .command('lookup')
     .description('Resolve a DOI or title to a Semantic Scholar paper id')
     .option('--doi <doi>')
     .option('--title <title>')
-    .action(async (opts, cmd) => {
+    .action(action(async ({ opts, g, getClient }) => {
       if ((opts.doi && opts.title) || (!opts.doi && !opts.title)) {
-        process.stderr.write(JSON.stringify({ error: { code: 'invalid_lookup_request', message: 'Provide exactly one of --doi or --title.' } }) + '\n');
-        process.exit(2);
+        throw new UsageError('invalid_lookup_request', 'Provide exactly one of --doi or --title.');
       }
-      const g = cmd.optsWithGlobals();
-      const client = resolveClient(g.apiKey);
-      await run(() => handleDiscoverLookup(client, { doi: opts.doi, title: opts.title }, g.table ?? false));
-    });
+      const client = getClient();
+      await handleDiscoverLookup(client, { doi: opts.doi, title: opts.title }, g.table ?? false);
+    }));
 
   addPaperListCommand(discover, 'recommendations', 'Get Semantic Scholar recommendations from a seed paper');
   addPaperListCommand(discover, 'related', 'Alias for recommendations');
@@ -124,9 +119,8 @@ export function registerDiscover(program: Command): void {
     .requiredOption('--vault <id>')
     .requiredOption('--file <path>', 'JSON array of Semantic Scholar paper results')
     .option('--idempotency-key <key>', 'safe retry key')
-    .action(async (opts, cmd) => {
-      const g = cmd.optsWithGlobals();
-      const client = resolveClient(g.apiKey);
-      await run(() => handleDiscoverAdd(client, opts.vault, opts.file, opts.idempotencyKey, g.table ?? false));
-    });
+    .action(action(async ({ opts, g, getClient }) => {
+      const client = getClient();
+      await handleDiscoverAdd(client, opts.vault, opts.file, opts.idempotencyKey, g.table ?? false);
+    }));
 }

@@ -1,6 +1,6 @@
 // src/commands/tags.ts
 import type { Command } from 'commander';
-import { RefHubClient, resolveClient, run } from '../client.js';
+import { RefHubClient, action } from '../client.js';
 import { format } from '../format.js';
 
 export async function handleTagsList(client: RefHubClient, vaultId: string, tableMode: boolean): Promise<void> {
@@ -60,11 +60,10 @@ export function registerTags(program: Command): void {
     .command('list')
     .description('List tags in a vault')
     .requiredOption('--vault <id>')
-    .action(async (opts, cmd) => {
-      const g = cmd.optsWithGlobals();
-      const client = resolveClient(g.apiKey);
-      await run(() => handleTagsList(client, opts.vault, g.table ?? false));
-    });
+    .action(action(async ({ opts, g, getClient }) => {
+      const client = getClient();
+      await handleTagsList(client, opts.vault, g.table ?? false);
+    }));
 
   tags
     .command('create')
@@ -73,11 +72,10 @@ export function registerTags(program: Command): void {
     .requiredOption('--name <name>')
     .option('--color <color>')
     .option('--parent <tagId>', 'parent tag ID')
-    .action(async (opts, cmd) => {
-      const g = cmd.optsWithGlobals();
-      const client = resolveClient(g.apiKey);
-      await run(() => handleTagCreate(client, opts.vault, { name: opts.name, color: opts.color, parent: opts.parent }, g.table ?? false));
-    });
+    .action(action(async ({ opts, g, getClient }) => {
+      const client = getClient();
+      await handleTagCreate(client, opts.vault, { name: opts.name, color: opts.color, parent: opts.parent }, g.table ?? false);
+    }));
 
   tags
     .command('update')
@@ -87,22 +85,20 @@ export function registerTags(program: Command): void {
     .option('--name <name>')
     .option('--color <color>')
     .option('--parent <tagId>')
-    .action(async (tagId, opts, cmd) => {
-      const g = cmd.optsWithGlobals();
-      const client = resolveClient(g.apiKey);
-      await run(() => handleTagUpdate(client, opts.vault, tagId, { name: opts.name, color: opts.color, parent: opts.parent }, g.table ?? false));
-    });
+    .action(action(async ({ args: [tagId], opts, g, getClient }) => {
+      const client = getClient();
+      await handleTagUpdate(client, opts.vault, tagId, { name: opts.name, color: opts.color, parent: opts.parent }, g.table ?? false);
+    }));
 
   tags
     .command('delete')
     .argument('<tagId>')
     .description('Delete a tag')
     .requiredOption('--vault <id>')
-    .action(async (tagId, opts, cmd) => {
-      const g = cmd.optsWithGlobals();
-      const client = resolveClient(g.apiKey);
-      await run(() => handleTagDelete(client, opts.vault, tagId));
-    });
+    .action(action(async ({ args: [tagId], opts, g, getClient }) => {
+      const client = getClient();
+      await handleTagDelete(client, opts.vault, tagId);
+    }));
 
   tags
     .command('attach')
@@ -110,11 +106,10 @@ export function registerTags(program: Command): void {
     .requiredOption('--vault <id>')
     .requiredOption('--item <itemId>')
     .requiredOption('--tags <ids>', 'comma-separated tag IDs')
-    .action(async (opts, cmd) => {
-      const g = cmd.optsWithGlobals();
-      const client = resolveClient(g.apiKey);
-      await run(() => handleTagAttach(client, opts.vault, opts.item, opts.tags));
-    });
+    .action(action(async ({ opts, g, getClient }) => {
+      const client = getClient();
+      await handleTagAttach(client, opts.vault, opts.item, opts.tags);
+    }));
 
   tags
     .command('detach')
@@ -122,9 +117,8 @@ export function registerTags(program: Command): void {
     .requiredOption('--vault <id>')
     .requiredOption('--item <itemId>')
     .requiredOption('--tags <ids>', 'comma-separated tag IDs')
-    .action(async (opts, cmd) => {
-      const g = cmd.optsWithGlobals();
-      const client = resolveClient(g.apiKey);
-      await run(() => handleTagDetach(client, opts.vault, opts.item, opts.tags));
-    });
+    .action(action(async ({ opts, g, getClient }) => {
+      const client = getClient();
+      await handleTagDetach(client, opts.vault, opts.item, opts.tags);
+    }));
 }

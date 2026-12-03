@@ -1,12 +1,11 @@
 // src/commands/items.ts
 import { readFileSync } from 'fs';
 import { InvalidArgumentError, type Command } from 'commander';
-import { RefHubClient, resolveClient, run } from '../client.js';
+import { RefHubClient, UsageError, action } from '../client.js';
 import { format } from '../format.js';
 
 function usageError(code: string, message: string): never {
-  process.stderr.write(JSON.stringify({ error: { code, message } }) + '\n');
-  process.exit(2);
+  throw new UsageError(code, message);
 }
 
 /** Collects a repeatable option into an array. */
@@ -138,8 +137,7 @@ export async function handleItemDelete(
   confirmed: boolean,
 ): Promise<void> {
   if (!confirmed) {
-    process.stderr.write(JSON.stringify({ error: { code: 'confirm_required', message: 'Pass --confirm to acknowledge this is a hard delete with no undo.' } }) + '\n');
-    process.exit(2);
+    throw new UsageError('confirm_required', 'Pass --confirm to acknowledge this is a hard delete with no undo.');
   }
   const result = await client.deleteItem(vaultId, itemId);
   format(result, false);
@@ -154,8 +152,7 @@ export async function handleItemUpsert(
 ): Promise<void> {
   const items = JSON.parse(readFileSync(filePath, 'utf8')) as unknown[];
   if (!Array.isArray(items)) {
-    process.stderr.write(JSON.stringify({ error: { code: 'invalid_file', message: 'File must contain a JSON array of items.' } }) + '\n');
-    process.exit(2);
+    throw new UsageError('invalid_file', 'File must contain a JSON array of items.');
   }
   const result = await client.upsertItems(vaultId, items, idempotencyKey);
   format(result, tableMode);
@@ -169,8 +166,7 @@ export async function handleItemPreview(
 ): Promise<void> {
   const items = JSON.parse(readFileSync(filePath, 'utf8')) as unknown[];
   if (!Array.isArray(items)) {
-    process.stderr.write(JSON.stringify({ error: { code: 'invalid_file', message: 'File must contain a JSON array of items.' } }) + '\n');
-    process.exit(2);
+    throw new UsageError('invalid_file', 'File must contain a JSON array of items.');
   }
   const result = await client.previewImport(vaultId, items);
   format(result, tableMode);
@@ -222,22 +218,20 @@ export function registerItems(program: Command): void {
     .requiredOption('--vault <id>')
     .option('--page <n>', 'page number', (v) => parseInt(v, 10))
     .option('--limit <n>', 'results per page', (v) => parseInt(v, 10))
-    .action(async (opts, cmd) => {
-      const g = cmd.optsWithGlobals();
-      const client = resolveClient(g.apiKey);
-      await run(() => handleItemsList(client, opts.vault, { page: opts.page, limit: opts.limit }, g.table ?? false));
-    });
+    .action(action(async ({ opts, g, getClient }) => {
+      const client = getClient();
+      await handleItemsList(client, opts.vault, { page: opts.page, limit: opts.limit }, g.table ?? false);
+    }));
 
   items
     .command('get')
     .argument('<itemId>')
     .description('Get a single item')
     .requiredOption('--vault <id>')
-    .action(async (itemId, opts, cmd) => {
-      const g = cmd.optsWithGlobals();
-      const client = resolveClient(g.apiKey);
-      await run(() => handleItemGet(client, opts.vault, itemId, g.table ?? false));
-    });
+    .action(action(async ({ args: [itemId], opts, g, getClient }) => {
+      const client = getClient();
+      await handleItemGet(client, opts.vault, itemId, g.table ?? false);
+    }));
 
   items
     .command('add')
@@ -252,11 +246,10 @@ export function registerItems(program: Command): void {
     .option('--tags <ids>', 'comma-separated tag IDs')
     .option('--notes <text>', 'free-text notes on the item')
     .option('--pdf-url <url>', "publisher PDF link (the frontend's publisher_pdf field)")
-    .action(async (opts, cmd) => {
-      const g = cmd.optsWithGlobals();
-      const client = resolveClient(g.apiKey);
-      await run(() => handleItemAdd(client, opts.vault, { title: opts.title, author: opts.author, authors: opts.authors, year: opts.year, doi: opts.doi, url: opts.url, tags: opts.tags, notes: opts.notes, pdfUrl: opts.pdfUrl }, g.table ?? false));
-    });
+    .action(action(async ({ opts, g, getClient }) => {
+      const client = getClient();
+      await handleItemAdd(client, opts.vault, { title: opts.title, author: opts.author, authors: opts.authors, year: opts.year, doi: opts.doi, url: opts.url, tags: opts.tags, notes: opts.notes, pdfUrl: opts.pdfUrl }, g.table ?? false);
+    }));
 
   items
     .command('update')
@@ -277,22 +270,19 @@ export function registerItems(program: Command): void {
     .option('--featured', 'mark this item as featured — requires vault owner access')
     .option('--unfeature', 'remove this item from featured — requires vault owner access')
     .option('--featured-note <text>', 'curator note shown alongside the featured item — requires vault owner access')
-    .action(async (itemId, opts, cmd) => {
+    .action(action(async ({ args: [itemId], opts, g, getClient }) => {
       if (opts.section && opts.unsetSection) {
-        process.stderr.write(JSON.stringify({ error: { code: 'invalid_options', message: 'Pass at most one of --section or --unset-section.' } }) + '\n');
-        process.exit(2);
+        throw new UsageError('invalid_options', 'Pass at most one of --section or --unset-section.');
       }
       if (opts.featured && opts.unfeature) {
-        process.stderr.write(JSON.stringify({ error: { code: 'invalid_options', message: 'Pass at most one of --featured or --unfeature.' } }) + '\n');
-        process.exit(2);
+        throw new UsageError('invalid_options', 'Pass at most one of --featured or --unfeature.');
       }
-      const g = cmd.optsWithGlobals();
-      const client = resolveClient(g.apiKey);
-      await run(() => handleItemUpdate(client, opts.vault, itemId, {
+      const client = getClient();
+      await handleItemUpdate(client, opts.vault, itemId, {
         title: opts.title, author: opts.author, authors: opts.authors, year: opts.year, doi: opts.doi, url: opts.url, tags: opts.tags, notes: opts.notes, pdfUrl: opts.pdfUrl,
         section: opts.section, unsetSection: opts.unsetSection, featured: opts.featured, unfeature: opts.unfeature, featuredNote: opts.featuredNote,
-      }, g.table ?? false));
-    });
+      }, g.table ?? false);
+    }));
 
   items
     .command('delete')
@@ -300,11 +290,10 @@ export function registerItems(program: Command): void {
     .description('Delete an item (hard delete, no undo)')
     .requiredOption('--vault <id>')
     .option('--confirm', 'required: acknowledge permanent deletion')
-    .action(async (itemId, opts, cmd) => {
-      const g = cmd.optsWithGlobals();
-      const client = resolveClient(g.apiKey);
-      await run(() => handleItemDelete(client, opts.vault, itemId, opts.confirm ?? false));
-    });
+    .action(action(async ({ args: [itemId], opts, g, getClient }) => {
+      const client = getClient();
+      await handleItemDelete(client, opts.vault, itemId, opts.confirm ?? false);
+    }));
 
   items
     .command('upsert')
@@ -312,22 +301,20 @@ export function registerItems(program: Command): void {
     .requiredOption('--vault <id>')
     .requiredOption('--file <path>', 'path to JSON file containing array of items')
     .option('--idempotency-key <key>', 'safe retry key')
-    .action(async (opts, cmd) => {
-      const g = cmd.optsWithGlobals();
-      const client = resolveClient(g.apiKey);
-      await run(() => handleItemUpsert(client, opts.vault, opts.file, opts.idempotencyKey, g.table ?? false));
-    });
+    .action(action(async ({ opts, g, getClient }) => {
+      const client = getClient();
+      await handleItemUpsert(client, opts.vault, opts.file, opts.idempotencyKey, g.table ?? false);
+    }));
 
   items
     .command('preview')
     .description('Dry-run upsert — shows what would change without writing')
     .requiredOption('--vault <id>')
     .requiredOption('--file <path>', 'path to JSON file containing array of items')
-    .action(async (opts, cmd) => {
-      const g = cmd.optsWithGlobals();
-      const client = resolveClient(g.apiKey);
-      await run(() => handleItemPreview(client, opts.vault, opts.file, g.table ?? false));
-    });
+    .action(action(async ({ opts, g, getClient }) => {
+      const client = getClient();
+      await handleItemPreview(client, opts.vault, opts.file, g.table ?? false);
+    }));
 
   items
     .command('search')
@@ -340,30 +327,27 @@ export function registerItems(program: Command): void {
     .option('--tag <tagId>')
     .option('--page <n>', '', (v) => parseInt(v, 10))
     .option('--limit <n>', '', (v) => parseInt(v, 10))
-    .action(async (opts, cmd) => {
-      const g = cmd.optsWithGlobals();
-      const client = resolveClient(g.apiKey);
-      await run(() => handleItemSearch(client, opts.vault, { q: opts.q, author: opts.author, year: opts.year, doi: opts.doi, tag: opts.tag, page: opts.page, limit: opts.limit }, g.table ?? false));
-    });
+    .action(action(async ({ opts, g, getClient }) => {
+      const client = getClient();
+      await handleItemSearch(client, opts.vault, { q: opts.q, author: opts.author, year: opts.year, doi: opts.doi, tag: opts.tag, page: opts.page, limit: opts.limit }, g.table ?? false);
+    }));
 
   items
     .command('stats')
     .description('Get vault statistics')
     .requiredOption('--vault <id>')
-    .action(async (opts, cmd) => {
-      const g = cmd.optsWithGlobals();
-      const client = resolveClient(g.apiKey);
-      await run(() => handleItemStats(client, opts.vault, g.table ?? false));
-    });
+    .action(action(async ({ opts, g, getClient }) => {
+      const client = getClient();
+      await handleItemStats(client, opts.vault, g.table ?? false);
+    }));
 
   items
     .command('changes')
     .description('Get items changed since a timestamp')
     .requiredOption('--vault <id>')
     .requiredOption('--since <ISO>', 'ISO 8601 timestamp')
-    .action(async (opts, cmd) => {
-      const g = cmd.optsWithGlobals();
-      const client = resolveClient(g.apiKey);
-      await run(() => handleItemChanges(client, opts.vault, opts.since, g.table ?? false));
-    });
+    .action(action(async ({ opts, g, getClient }) => {
+      const client = getClient();
+      await handleItemChanges(client, opts.vault, opts.since, g.table ?? false);
+    }));
 }

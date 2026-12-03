@@ -60,6 +60,14 @@ function path(strings: TemplateStringsArray, ...values: unknown[]): string {
   }, '');
 }
 
+/** A mistake in how a command was called: printed as { error: { code, message } }, exit code 2. */
+export class UsageError extends Error {
+  constructor(readonly code: string, message: string) {
+    super(message);
+    this.name = 'UsageError';
+  }
+}
+
 export class RefHubClient {
   private readonly baseUrl = process.env['REFHUB_API_BASE_URL'] ?? 'https://refhub-api.netlify.app/api/v1';
   private readonly headers: Record<string, string>;
@@ -465,6 +473,10 @@ export async function run(fn: () => Promise<void>): Promise<void> {
   try {
     await fn();
   } catch (err) {
+    if (err instanceof UsageError) {
+      process.stderr.write(JSON.stringify({ error: { code: err.code, message: err.message } }) + '\n');
+      process.exit(2);
+    }
     if (err instanceof RefHubError) {
       process.stderr.write(
         JSON.stringify({
@@ -483,4 +495,26 @@ export async function run(fn: () => Promise<void>): Promise<void> {
     );
     process.exit(1);
   }
+}
+
+/** What a command's action gets: its positional arguments, its options, the global options, and
+ * the API client, resolved only when first asked for, so usage errors can come first. */
+export interface ActionContext {
+  args: string[];
+  opts: Record<string, any>;
+  g: Record<string, any>;
+  getClient: () => RefHubClient;
+}
+
+/** Wraps a command's action: one place resolves the client and turns errors into output and an
+ * exit code (see run()). */
+export function action(fn: (ctx: ActionContext) => Promise<void>) {
+  return async (...received: unknown[]): Promise<void> => {
+    const cmd = received[received.length - 1] as { optsWithGlobals: () => Record<string, any> };
+    const opts = received[received.length - 2] as Record<string, any>;
+    const g = cmd.optsWithGlobals();
+    let client: RefHubClient | undefined;
+    const getClient = () => (client ??= resolveClient(g['apiKey']));
+    await run(() => fn({ args: received.slice(0, -2) as string[], opts, g, getClient }));
+  };
 }

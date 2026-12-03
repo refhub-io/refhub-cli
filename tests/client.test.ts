@@ -1,6 +1,6 @@
 // tests/client.test.ts
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { RefHubClient, RefHubError, resolveClient } from '../src/client.js';
+import { RefHubClient, RefHubError, UsageError, action, resolveClient, run } from '../src/client.js';
 
 function mockFetch(body: unknown, ok = true, status = 200) {
   vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
@@ -181,5 +181,44 @@ describe('RefHubClient API-key agent routes', () => {
       file_id: 'drive-file-1',
       web_view_link: 'https://drive.example/view',
     });
+  });
+});
+
+describe('one error path', () => {
+  afterEach(() => { vi.restoreAllMocks(); delete process.env['REFHUB_API_KEY']; });
+
+  function captureExit() {
+    const stderr = vi.spyOn(process.stderr, 'write').mockImplementation(() => true);
+    const exit = vi.spyOn(process, 'exit').mockImplementation(((code?: number) => { throw new Error(`exit ${code}`); }) as never);
+    return { stderr: () => stderr.mock.calls.map((c) => String(c[0])).join(''), exit };
+  }
+
+  it('run() prints a usage error as { error: { code, message } } and exits 2', async () => {
+    const out = captureExit();
+    await expect(run(async () => { throw new UsageError('confirm_required', 'Pass --confirm.'); })).rejects.toThrow('exit 2');
+    expect(JSON.parse(out.stderr())).toEqual({ error: { code: 'confirm_required', message: 'Pass --confirm.' } });
+  });
+
+  it('action() reports a usage error before it needs an API key', async () => {
+    delete process.env['REFHUB_API_KEY'];
+    const out = captureExit();
+    const handler = action(async ({ getClient }) => {
+      throw new UsageError('missing_input', 'Provide --file.');
+      getClient();
+    });
+    await expect(handler({}, { optsWithGlobals: () => ({}) })).rejects.toThrow('exit 2');
+    expect(JSON.parse(out.stderr()).error.code).toBe('missing_input');
+  });
+
+  it('action() resolves the client when the command asks for it, once', async () => {
+    process.env['REFHUB_API_KEY'] = 'rhk_test_key';
+    const seen: RefHubClient[] = [];
+    await action(async ({ args, opts, getClient }) => {
+      expect(args).toEqual(['v1']);
+      expect(opts).toEqual({ confirm: true });
+      seen.push(getClient(), getClient());
+    })('v1', { confirm: true }, { optsWithGlobals: () => ({}) });
+    expect(seen[0]).toBeInstanceOf(RefHubClient);
+    expect(seen[1]).toBe(seen[0]);
   });
 });

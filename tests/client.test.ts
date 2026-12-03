@@ -1,6 +1,6 @@
 // tests/client.test.ts
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { RefHubClient, RefHubError, resolveClient } from '../src/client.js';
+import { RefHubClient, RefHubError, UsageError, action, resolveClient, run } from '../src/client.js';
 
 function mockFetch(body: unknown, ok = true, status = 200) {
   vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
@@ -65,6 +65,24 @@ describe('RefHubClient', () => {
 
 describe('resolveClient', () => {
   afterEach(() => vi.unstubAllGlobals());
+
+  it('keeps retry_after_seconds on a rate-limited export too', async () => {
+    mockFetch({ error: { code: 'rate_limited', message: 'Slow down', details: { retry_after_seconds: 7 } }, meta: { request_id: 'req-9' } }, false, 429);
+    const client = new RefHubClient('rhk_test_key');
+    await expect(client.exportVault('v1', 'bibtex')).rejects.toMatchObject({
+      status: 429, code: 'rate_limited', message: 'Slow down', request_id: 'req-9', retry_after_seconds: 7,
+    });
+  });
+
+  it('encodes ids in every path, so an id can\'t change the route', async () => {
+    mockFetch({ data: {} });
+    const client = new RefHubClient('rhk_test_key');
+    await client.getVault('a/b?c');
+    await client.getItem('v 1', 'i#1');
+    await client.exportVault('x/y', 'json');
+    const urls = vi.mocked(fetch).mock.calls.map(([u]) => String(u).replace(/^.*\/api\/v1/, ''));
+    expect(urls).toEqual(['/vaults/a%2Fb%3Fc', '/vaults/v%201/items/i%231', '/vaults/x%2Fy/export?format=json']);
+  });
 
   it('returns a client when --api-key is passed', () => {
     const client = resolveClient('rhk_explicit');
@@ -163,5 +181,44 @@ describe('RefHubClient API-key agent routes', () => {
       file_id: 'drive-file-1',
       web_view_link: 'https://drive.example/view',
     });
+  });
+});
+
+describe('one error path', () => {
+  afterEach(() => { vi.restoreAllMocks(); delete process.env['REFHUB_API_KEY']; });
+
+  function captureExit() {
+    const stderr = vi.spyOn(process.stderr, 'write').mockImplementation(() => true);
+    const exit = vi.spyOn(process, 'exit').mockImplementation(((code?: number) => { throw new Error(`exit ${code}`); }) as never);
+    return { stderr: () => stderr.mock.calls.map((c) => String(c[0])).join(''), exit };
+  }
+
+  it('run() prints a usage error as { error: { code, message } } and exits 2', async () => {
+    const out = captureExit();
+    await expect(run(async () => { throw new UsageError('confirm_required', 'Pass --confirm.'); })).rejects.toThrow('exit 2');
+    expect(JSON.parse(out.stderr())).toEqual({ error: { code: 'confirm_required', message: 'Pass --confirm.' } });
+  });
+
+  it('action() reports a usage error before it needs an API key', async () => {
+    delete process.env['REFHUB_API_KEY'];
+    const out = captureExit();
+    const handler = action(async ({ getClient }) => {
+      throw new UsageError('missing_input', 'Provide --file.');
+      getClient();
+    });
+    await expect(handler({}, { optsWithGlobals: () => ({}) })).rejects.toThrow('exit 2');
+    expect(JSON.parse(out.stderr()).error.code).toBe('missing_input');
+  });
+
+  it('action() resolves the client when the command asks for it, once', async () => {
+    process.env['REFHUB_API_KEY'] = 'rhk_test_key';
+    const seen: RefHubClient[] = [];
+    await action(async ({ args, opts, getClient }) => {
+      expect(args).toEqual(['v1']);
+      expect(opts).toEqual({ confirm: true });
+      seen.push(getClient(), getClient());
+    })('v1', { confirm: true }, { optsWithGlobals: () => ({}) });
+    expect(seen[0]).toBeInstanceOf(RefHubClient);
+    expect(seen[1]).toBe(seen[0]);
   });
 });

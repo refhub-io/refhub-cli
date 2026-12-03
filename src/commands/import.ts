@@ -1,7 +1,7 @@
 // src/commands/import.ts
 import { readFileSync } from 'fs';
 import type { Command } from 'commander';
-import { RefHubClient, resolveClient, run } from '../client.js';
+import { RefHubClient, UsageError, action } from '../client.js';
 import { format } from '../format.js';
 
 function parseTags(tagsCsv?: string): string[] {
@@ -51,11 +51,10 @@ export function registerImport(program: Command): void {
     .requiredOption('--vault <id>')
     .requiredOption('--doi <doi>')
     .option('--tags <ids>', 'comma-separated tag IDs to attach')
-    .action(async (opts, cmd) => {
-      const g = cmd.optsWithGlobals();
-      const client = resolveClient(g.apiKey);
-      await run(() => handleImportDoi(client, opts.vault, opts.doi, opts.tags, g.table ?? false));
-    });
+    .action(action(async ({ opts, g, getClient }) => {
+      const client = getClient();
+      await handleImportDoi(client, opts.vault, opts.doi, opts.tags, g.table ?? false);
+    }));
 
   imp
     .command('bibtex')
@@ -64,26 +63,22 @@ export function registerImport(program: Command): void {
     .option('--bibtex <string>', 'inline BibTeX string')
     .option('--file <path>', 'path to .bib file')
     .option('--tags <ids>', 'comma-separated tag IDs to attach')
-    .action(async (opts, cmd) => {
-      const g = cmd.optsWithGlobals();
+    .action(action(async ({ opts, g, getClient }) => {
       if (!opts.bibtex && !opts.file) {
-        process.stderr.write(JSON.stringify({ error: { code: 'missing_input', message: 'Provide --bibtex <string> or --file <path>.' } }) + '\n');
-        process.exit(2);
+        throw new UsageError('missing_input', 'Provide --bibtex <string> or --file <path>.');
       }
       if (opts.bibtex && opts.file) {
-        process.stderr.write(JSON.stringify({ error: { code: 'conflicting_input', message: 'Pass --bibtex <string> or --file <path>, not both.' } }) + '\n');
-        process.exit(2);
+        throw new UsageError('conflicting_input', 'Pass --bibtex <string> or --file <path>, not both.');
       }
       let bibtex: string;
       try {
         bibtex = opts.file ? readFileSync(opts.file, 'utf8') : opts.bibtex as string;
       } catch (e) {
-        process.stderr.write(JSON.stringify({ error: { code: 'file_read_error', message: `Cannot read file: ${String(e)}` } }) + '\n');
-        process.exit(2);
+        throw new UsageError('file_read_error', `Cannot read file: ${String(e)}`);
       }
-      const client = resolveClient(g.apiKey);
-      await run(() => handleImportBibtex(client, opts.vault, bibtex, opts.tags, g.table ?? false));
-    });
+      const client = getClient();
+      await handleImportBibtex(client, opts.vault, bibtex, opts.tags, g.table ?? false);
+    }));
 
   imp
     .command('url')
@@ -91,9 +86,8 @@ export function registerImport(program: Command): void {
     .requiredOption('--vault <id>')
     .requiredOption('--url <url>')
     .option('--tags <ids>', 'comma-separated tag IDs to attach')
-    .action(async (opts, cmd) => {
-      const g = cmd.optsWithGlobals();
-      const client = resolveClient(g.apiKey);
-      await run(() => handleImportUrl(client, opts.vault, opts.url, opts.tags, g.table ?? false));
-    });
+    .action(action(async ({ opts, g, getClient }) => {
+      const client = getClient();
+      await handleImportUrl(client, opts.vault, opts.url, opts.tags, g.table ?? false);
+    }));
 }

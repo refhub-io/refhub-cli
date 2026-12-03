@@ -6,6 +6,19 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.5.0 was not tracked in this file.
 
+## [1.9.0] - 2026-12-03
+
+### Changed
+- `--table` shows a single record, from `get`, `create`, `update` and the like, as a two-column key/value table instead of falling back to JSON (#24). Lists are unchanged, and JSON output, the default, is unchanged.
+
+### Fixed
+- A rate-limited `export` reports `retry_after_seconds`, like every other command (#24). Both request paths now read errors the same way.
+- Every id in a request path is URL-encoded, not only in the two PDF calls. An id containing `/`, `?` or `#` can't change which route is called.
+
+### Internal
+- One error path for every command (#24). A command called wrongly throws a `UsageError`, which `run()` prints as `{ error: { code, message } }` with exit code 2, exactly as the 20 inline error writes did. One `action()` wrapper replaces the API-key and error-handling boilerplate in all 54 commands, and only resolves the API key when a command needs it, so each command keeps its order of checks. Output and exit codes are unchanged for every usage error, with and without an API key.
+- Tests for `discover`, the one command that had none.
+
 ## [1.8.1] - 2026-12-02
 
 ### Fixed

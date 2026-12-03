@@ -63,9 +63,8 @@ describe('vault commands', () => {
   });
 
   it('handleVaultDelete requires --confirm (exits 2 without it)', async () => {
-    const exitSpy = vi.spyOn(process, 'exit').mockImplementation(() => { throw new Error('exit'); });
-    await expect(handleVaultDelete(client, 'v1', false)).rejects.toThrow('exit');
-    expect(exitSpy).toHaveBeenCalledWith(2);
+    // A usage error: run() prints it as { error: { code, message } } and exits 2.
+    await expect(handleVaultDelete(client, 'v1', false)).rejects.toMatchObject({ name: 'UsageError', code: 'confirm_required' });
   });
 
   it('handleVaultDelete calls DELETE when confirmed', async () => {
@@ -78,9 +77,8 @@ describe('vault commands', () => {
   });
 
   it('handleVaultArchive requires --confirm (exits 2 without it)', async () => {
-    const exitSpy = vi.spyOn(process, 'exit').mockImplementation(() => { throw new Error('exit'); });
-    await expect(handleVaultArchive(client, 'v1', false, false)).rejects.toThrow('exit');
-    expect(exitSpy).toHaveBeenCalledWith(2);
+    // A usage error: run() prints it as { error: { code, message } } and exits 2.
+    await expect(handleVaultArchive(client, 'v1', false, false)).rejects.toMatchObject({ name: 'UsageError', code: 'confirm_required' });
   });
 
   it('handleVaultArchive calls POST /vaults/:id/archive when confirmed', async () => {

@@ -1,6 +1,6 @@
 // src/commands/audit.ts
 import type { Command } from 'commander';
-import { RefHubClient, resolveClient, run } from '../client.js';
+import { RefHubClient, action } from '../client.js';
 import { format } from '../format.js';
 
 export async function handleAudit(
@@ -22,9 +22,8 @@ export function registerAudit(program: Command): void {
     .option('--until <ISO>', 'end timestamp (ISO 8601)')
     .option('--limit <n>', 'results per page (max 200)', (v) => parseInt(v, 10))
     .option('--page <n>', 'page number', (v) => parseInt(v, 10))
-    .action(async (opts, cmd) => {
-      const g = cmd.optsWithGlobals();
-      const client = resolveClient(g.apiKey);
-      await run(() => handleAudit(client, opts.vault, { since: opts.since, until: opts.until, limit: opts.limit, page: opts.page }, g.table ?? false));
-    });
+    .action(action(async ({ opts, g, getClient }) => {
+      const client = getClient();
+      await handleAudit(client, opts.vault, { since: opts.since, until: opts.until, limit: opts.limit, page: opts.page }, g.table ?? false);
+    }));
 }

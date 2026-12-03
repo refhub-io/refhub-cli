@@ -19,11 +19,11 @@ describe('format', () => {
     expect(String(spy.mock.calls[0]?.[0])).toMatch(/\n$/);
   });
 
-  it('falls back to JSON when data is not an array in table mode', () => {
+  it('falls back to JSON in table mode when there is no data object', () => {
     const spy = vi.spyOn(process.stdout, 'write').mockImplementation(() => true);
-    format({ data: { id: '1' } }, true);
+    format({ ok: true }, true);
     const raw = String(spy.mock.calls[0]?.[0]);
-    expect(() => JSON.parse(raw)).not.toThrow();
+    expect(JSON.parse(raw)).toEqual({ ok: true });
   });
 
   it('falls back to JSON when array is empty in table mode', () => {
@@ -51,4 +51,19 @@ describe('format', () => {
     expect(output).toContain('id');
     expect(output).toContain('Vault A');
   });
+
+  it('table mode renders a single object as a key/value table', () => {
+    const spy = vi.spyOn(process.stdout, 'write').mockImplementation(() => true);
+    format({ data: { id: 'v1', name: 'Vault', tags: ['a', 'b'], archived_at: null } }, true);
+    // Table borders carry color codes; compare the text.
+    const out = String(spy.mock.calls[0][0]).replace(/\u001b\[[0-9;]*m/g, '');
+    spy.mockRestore();
+    expect(out).not.toContain('"data"');
+    const rows = out.split('\n').filter((l) => l.includes('│'));
+    expect(rows.some((l) => /id\s+│\s+v1/.test(l))).toBe(true);
+    expect(rows.some((l) => /name\s+│\s+Vault/.test(l))).toBe(true);
+    expect(rows.some((l) => /tags\s+│\s+\["a","b"\]/.test(l))).toBe(true);
+    expect(rows.some((l) => l.includes('archived_at') && !l.includes('null'))).toBe(true);
+  });
 });
+

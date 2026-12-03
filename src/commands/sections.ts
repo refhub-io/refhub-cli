@@ -1,6 +1,6 @@
 // src/commands/sections.ts
 import type { Command } from 'commander';
-import { RefHubClient, resolveClient, run } from '../client.js';
+import { RefHubClient, action } from '../client.js';
 import { format } from '../format.js';
 
 export async function handleSectionsList(client: RefHubClient, vaultId: string, tableMode: boolean): Promise<void> {
@@ -48,11 +48,10 @@ export function registerSections(program: Command): void {
     .command('list')
     .description('List sections in a vault')
     .requiredOption('--vault <id>')
-    .action(async (opts, cmd) => {
-      const g = cmd.optsWithGlobals();
-      const client = resolveClient(g.apiKey);
-      await run(() => handleSectionsList(client, opts.vault, g.table ?? false));
-    });
+    .action(action(async ({ opts, g, getClient }) => {
+      const client = getClient();
+      await handleSectionsList(client, opts.vault, g.table ?? false);
+    }));
 
   sections
     .command('create')
@@ -61,11 +60,10 @@ export function registerSections(program: Command): void {
     .requiredOption('--name <name>')
     .option('--description <text>')
     .option('--position <n>', 'sort position, defaults to 0', (v) => parseInt(v, 10))
-    .action(async (opts, cmd) => {
-      const g = cmd.optsWithGlobals();
-      const client = resolveClient(g.apiKey);
-      await run(() => handleSectionCreate(client, opts.vault, { name: opts.name, description: opts.description, position: opts.position }, g.table ?? false));
-    });
+    .action(action(async ({ opts, g, getClient }) => {
+      const client = getClient();
+      await handleSectionCreate(client, opts.vault, { name: opts.name, description: opts.description, position: opts.position }, g.table ?? false);
+    }));
 
   sections
     .command('update')
@@ -75,20 +73,18 @@ export function registerSections(program: Command): void {
     .option('--name <name>')
     .option('--description <text>')
     .option('--position <n>', '', (v) => parseInt(v, 10))
-    .action(async (sectionId, opts, cmd) => {
-      const g = cmd.optsWithGlobals();
-      const client = resolveClient(g.apiKey);
-      await run(() => handleSectionUpdate(client, opts.vault, sectionId, { name: opts.name, description: opts.description, position: opts.position }, g.table ?? false));
-    });
+    .action(action(async ({ args: [sectionId], opts, g, getClient }) => {
+      const client = getClient();
+      await handleSectionUpdate(client, opts.vault, sectionId, { name: opts.name, description: opts.description, position: opts.position }, g.table ?? false);
+    }));
 
   sections
     .command('delete')
     .argument('<sectionId>')
     .description('Delete a section (owner-only) — items in it are unfiled, not deleted')
     .requiredOption('--vault <id>')
-    .action(async (sectionId, opts, cmd) => {
-      const g = cmd.optsWithGlobals();
-      const client = resolveClient(g.apiKey);
-      await run(() => handleSectionDelete(client, opts.vault, sectionId));
-    });
+    .action(action(async ({ args: [sectionId], opts, g, getClient }) => {
+      const client = getClient();
+      await handleSectionDelete(client, opts.vault, sectionId);
+    }));
 }

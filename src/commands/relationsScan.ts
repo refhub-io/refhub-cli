@@ -7,7 +7,7 @@
 // publicationMatching.ts). Pure client-side orchestration on top of the
 // existing discover/enrich building blocks — no dedicated backend route.
 import type { Command } from 'commander';
-import { RefHubClient, resolveClient, run } from '../client.js';
+import { RefHubClient, UsageError, action } from '../client.js';
 import type { Item, Relation, SemanticScholarPaper } from '../types.js';
 
 function normalizeDoi(doi: string): string {
@@ -118,57 +118,54 @@ export function registerRelationsScan(relations: Command): void {
     .option('--item <itemId>', 'scan a single item instead of the whole vault')
     .option('--dry-run', 'show what would be created without writing')
     .option('--limit <n>', 'references/citations fetched per item from Semantic Scholar, 1-25', (v) => parseInt(v, 10))
-    .action(async (opts, cmd) => {
-      const g = cmd.optsWithGlobals();
-      const client = resolveClient(g.apiKey);
+    .action(action(async ({ opts, g, getClient }) => {
+      const client = getClient();
       const dryRun = opts.dryRun ?? false;
 
-      await run(async () => {
-        const vaultResult = await client.getVault(opts.vault);
-        const allItems = vaultResult.data.items;
-        const existingRelations = [...vaultResult.data.relations];
+      const vaultResult = await client.getVault(opts.vault);
+      const allItems = vaultResult.data.items;
+      const existingRelations = [...vaultResult.data.relations];
 
-        const targets = opts.item ? allItems.filter((i) => i.id === opts.item) : allItems;
-        if (opts.item && targets.length === 0) {
-          process.stderr.write(JSON.stringify({ error: { code: 'item_not_found', message: `Item ${opts.item} not found in vault ${opts.vault}.` } }) + '\n');
-          process.exit(2);
-        }
+      const targets = opts.item ? allItems.filter((i) => i.id === opts.item) : allItems;
+      if (opts.item && targets.length === 0) {
+        throw new UsageError('item_not_found', `Item ${opts.item} not found in vault ${opts.vault}.`);
+      }
 
-        const withDoi = targets.filter((i) => i.doi);
-        if (withDoi.length === 0) {
-          process.stdout.write(JSON.stringify({ data: { dry_run: dryRun, scanned: 0, suggested: 0, created: 0, skipped_duplicate: 0, no_doi: targets.length, message: 'No items with a DOI to scan.' } }, null, 2) + '\n');
-          return;
-        }
+      const withDoi = targets.filter((i) => i.doi);
+      if (withDoi.length === 0) {
+        process.stdout.write(JSON.stringify({ data: { dry_run: dryRun, scanned: 0, suggested: 0, created: 0, skipped_duplicate: 0, no_doi: targets.length, message: 'No items with a DOI to scan.' } }, null, 2) + '\n');
+        return;
+      }
 
-        let suggested = 0;
-        let created = 0;
-        let skippedDuplicate = 0;
-        let noMatches = 0;
-        let lookupFailed = 0;
+      let suggested = 0;
+      let created = 0;
+      let skippedDuplicate = 0;
+      let noMatches = 0;
+      let lookupFailed = 0;
 
-        for (const item of withDoi) {
-          const result = await scanItemRelations(item, client, opts.vault, allItems, existingRelations, { dryRun, limit: opts.limit });
-          suggested += result.suggested;
-          created += result.created;
-          skippedDuplicate += result.skippedDuplicate;
-          if (result.outcome === 'no_matches') noMatches++;
-          if (result.outcome === 'lookup_failed') lookupFailed++;
-          // pace Semantic Scholar calls — each item makes a lookup + references + citations request
-          await new Promise((r) => setTimeout(r, 1000));
-        }
+      for (const item of withDoi) {
+        const result = await scanItemRelations(item, client, opts.vault, allItems, existingRelations, { dryRun, limit: opts.limit });
+        suggested += result.suggested;
+        created += result.created;
+        skippedDuplicate += result.skippedDuplicate;
+        if (result.outcome === 'no_matches') noMatches++;
+        if (result.outcome === 'lookup_failed') lookupFailed++;
+        // pace Semantic Scholar calls — each item makes a lookup + references + citations request
+        await new Promise((r) => setTimeout(r, 1000));
+      }
 
-        process.stdout.write(JSON.stringify({
-          data: {
-            dry_run: dryRun,
-            scanned: withDoi.length,
-            no_doi: targets.length - withDoi.length,
-            lookup_failed: lookupFailed,
-            no_matches: noMatches,
-            suggested,
-            created,
-            skipped_duplicate: skippedDuplicate,
-          },
-        }, null, 2) + '\n');
-      });
-    });
+      process.stdout.write(JSON.stringify({
+        data: {
+          dry_run: dryRun,
+          scanned: withDoi.length,
+          no_doi: targets.length - withDoi.length,
+          lookup_failed: lookupFailed,
+          no_matches: noMatches,
+          suggested,
+          created,
+          skipped_duplicate: skippedDuplicate,
+        },
+      }, null, 2) + '\n');
+
+    }));
 }

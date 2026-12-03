@@ -98,10 +98,9 @@ describe('inbox commands', () => {
   });
 
   it('handleInboxReject exits 2 with confirm_required when --confirm is missing', async () => {
-    const exitSpy = exitSpyThrows();
     vi.stubGlobal('fetch', vi.fn());
-    await expect(handleInboxReject(client, 'i1', false)).rejects.toThrow('process.exit(2)');
-    expect(exitSpy).toHaveBeenCalledWith(2);
+    // A usage error: run() prints it as { error: { code, message } } and exits 2.
+    await expect(handleInboxReject(client, 'i1', false)).rejects.toMatchObject({ name: 'UsageError', code: 'confirm_required' });
     expect(fetch).not.toHaveBeenCalled();
   });
 
@@ -115,10 +114,9 @@ describe('inbox commands', () => {
   });
 
   it('handleInboxMerge exits 2 with confirm_required when --confirm is missing', async () => {
-    const exitSpy = exitSpyThrows();
     vi.stubGlobal('fetch', vi.fn());
-    await expect(handleInboxMerge(client, 'i1', false, false)).rejects.toThrow('process.exit(2)');
-    expect(exitSpy).toHaveBeenCalledWith(2);
+    // A usage error: run() prints it as { error: { code, message } } and exits 2.
+    await expect(handleInboxMerge(client, 'i1', false, false)).rejects.toMatchObject({ name: 'UsageError', code: 'confirm_required' });
     expect(fetch).not.toHaveBeenCalled();
   });
 
@@ -141,10 +139,9 @@ describe('inbox commands', () => {
   });
 
   it('handleInboxDelete exits 2 with confirm_required when --confirm is missing', async () => {
-    const exitSpy = exitSpyThrows();
     vi.stubGlobal('fetch', vi.fn());
-    await expect(handleInboxDelete(client, 'i1', false)).rejects.toThrow('process.exit(2)');
-    expect(exitSpy).toHaveBeenCalledWith(2);
+    // A usage error: run() prints it as { error: { code, message } } and exits 2.
+    await expect(handleInboxDelete(client, 'i1', false)).rejects.toMatchObject({ name: 'UsageError', code: 'confirm_required' });
     expect(fetch).not.toHaveBeenCalled();
   });
 

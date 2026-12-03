@@ -1,6 +1,6 @@
 // src/commands/relations.ts
 import { Option, type Command } from 'commander';
-import { RefHubClient, resolveClient, run } from '../client.js';
+import { RefHubClient, action } from '../client.js';
 import { format } from '../format.js';
 import { registerRelationsScan } from './relationsScan.js';
 
@@ -61,11 +61,10 @@ export function registerRelations(program: Command): void {
     .description('List relations in a vault')
     .requiredOption('--vault <id>')
     .addOption(typeOption())
-    .action(async (opts, cmd) => {
-      const g = cmd.optsWithGlobals();
-      const client = resolveClient(g.apiKey);
-      await run(() => handleRelationsList(client, opts.vault, opts.type, g.table ?? false));
-    });
+    .action(action(async ({ opts, g, getClient }) => {
+      const client = getClient();
+      await handleRelationsList(client, opts.vault, opts.type, g.table ?? false);
+    }));
 
   relations
     .command('create')
@@ -74,11 +73,10 @@ export function registerRelations(program: Command): void {
     .requiredOption('--pub <publicationId>')
     .requiredOption('--related <publicationId>')
     .addOption(typeOption())
-    .action(async (opts, cmd) => {
-      const g = cmd.optsWithGlobals();
-      const client = resolveClient(g.apiKey);
-      await run(() => handleRelationCreate(client, opts.vault, { pub: opts.pub, related: opts.related, type: opts.type }, g.table ?? false));
-    });
+    .action(action(async ({ opts, g, getClient }) => {
+      const client = getClient();
+      await handleRelationCreate(client, opts.vault, { pub: opts.pub, related: opts.related, type: opts.type }, g.table ?? false);
+    }));
 
   relations
     .command('update')
@@ -86,22 +84,20 @@ export function registerRelations(program: Command): void {
     .description('Update a relation type')
     .requiredOption('--vault <id>')
     .addOption(typeOption().makeOptionMandatory())
-    .action(async (relationId, opts, cmd) => {
-      const g = cmd.optsWithGlobals();
-      const client = resolveClient(g.apiKey);
-      await run(() => handleRelationUpdate(client, opts.vault, relationId, opts.type, g.table ?? false));
-    });
+    .action(action(async ({ args: [relationId], opts, g, getClient }) => {
+      const client = getClient();
+      await handleRelationUpdate(client, opts.vault, relationId, opts.type, g.table ?? false);
+    }));
 
   relations
     .command('delete')
     .argument('<relationId>')
     .description('Delete a relation')
     .requiredOption('--vault <id>')
-    .action(async (relationId, opts, cmd) => {
-      const g = cmd.optsWithGlobals();
-      const client = resolveClient(g.apiKey);
-      await run(() => handleRelationDelete(client, opts.vault, relationId));
-    });
+    .action(action(async ({ args: [relationId], opts, g, getClient }) => {
+      const client = getClient();
+      await handleRelationDelete(client, opts.vault, relationId);
+    }));
 
   registerRelationsScan(relations);
 }

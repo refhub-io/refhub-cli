@@ -6,6 +6,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.5.0 was not tracked in this file.
 
+## [Unreleased]
+
+### Security
+- `vitest` 1 → 4.1 (development only), and `npm audit fix` for the rest. This clears all nine `npm audit` findings (three critical, four high): `vitest`, `vite`, `vite-node`, `esbuild`, `tinypool`, `cross-spawn`, `nanoid`, `postcss` and `source-map-js`. All were in development tooling: `npm audit --omit=dev` already reported none, so the published package doesn't change and this doesn't need a release. vitest 4.1 rather than 5: 5 needs Node 22.12+ and Node 22's types, while the CLI supports Node 18+ and type-checks against Node 20.
+
 ## [1.9.0] - 2026-12-03
 
 ### Changed

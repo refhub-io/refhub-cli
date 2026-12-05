@@ -230,7 +230,7 @@ refhub enrich --vault <id> [--item <itemId>] [--dry-run]
 
 ### pdf
 
-Uploads a PDF file to the user's linked Google Drive and links it to a vault item. Requires only the RefHub API key (`vaults:write`) after Google Drive has been connected in the RefHub web account UI.
+Uploads a PDF file to the user's linked Google Drive and links it to a vault item, or downloads it again. Requires only the RefHub API key (`vaults:write`) after Google Drive has been connected in the RefHub web account UI.
 
 ```bash
 refhub pdf upload --vault <vaultId> --item <itemId> --file <path/to/file.pdf>
@@ -240,6 +240,18 @@ refhub pdf upload --vault <vaultId> --item <itemId> --file <path/to/file.pdf>
 - max file size: 26 MB by default, matching the backend Google Drive upload limit
 - on success the response body carries the resulting Google Drive URL directly: `{ data: { stored: true, provider: "google_drive", fileId, driveUrl, folderId, folderName } }`. Deliberately named differently from `pdf_url` (the publisher-hosted link set via `--pdf-url`, see above) since they are unrelated fields.
 - the stored Drive link is also readable afterward as `drive_pdf_url` on `items get`/`items list`/vault reads, and in the refreshed row returned by `items update` — it's the same value the frontend calls `drive_pdf`.
+
+Downloads a vault item's PDF from your linked Google Drive (API 2.11.0+, `vaults:read`):
+
+```bash
+refhub pdf download --vault <vaultId> --item <itemId> --output <path/to/file.pdf> [--force]
+```
+
+- it's your own copy: the PDF in your Drive whose link is the item's `drive_pdf_url`. Another member's PDF in a shared vault lives in their Drive and isn't available.
+- the file streams through the RefHub API (`GET /api/v1/vaults/:vaultId/items/:itemId/pdf/content`, which redirects to a one-minute download link); no Google token is ever handed out.
+- an existing file at `--output` is only replaced with `--force`. The PDF is written to a temporary file next to it and renamed when complete, so a failed download leaves nothing behind.
+- prints `{ data: { path, bytes, filename } }`, where `filename` is the file's name in Drive.
+- errors: `pdf_not_found` (no PDF of yours for the item), `google_drive_not_linked`, `pdf_too_large` (over 20 MB, the most the API can stream; open it from `drive_pdf_url` instead), `output_exists`.
 
 ---
 

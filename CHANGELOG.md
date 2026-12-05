@@ -6,10 +6,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.5.0 was not tracked in this file.
 
-## [Unreleased]
+## [1.10.0] - 2026-12-05
+
+### Added
+- `refhub pdf download --vault <id> --item <id> --output <path> [--force]` downloads a vault item's PDF from your linked Google Drive (#14). It needs API 2.11.0 or later (`GET /vaults/:vaultId/items/:itemId/pdf/content`, refhub-io/.netlify#67). The file streams through the API, which redirects to a one-minute link; no Google token is handed out (#14 had planned to fetch from Drive directly with one). It's your own copy, the one whose link is the item's `drive_pdf_url`. The PDF goes to a temporary file next to `--output` and is renamed when complete, so a failed download leaves nothing behind; an existing file is only replaced with `--force`. Prints `{ data: { path, bytes, filename } }`.
 
 ### Security
-- `vitest` 1 → 4.1 (development only), and `npm audit fix` for the rest. This clears all nine `npm audit` findings (three critical, four high): `vitest`, `vite`, `vite-node`, `esbuild`, `tinypool`, `cross-spawn`, `nanoid`, `postcss` and `source-map-js`. All were in development tooling: `npm audit --omit=dev` already reported none, so the published package doesn't change and this doesn't need a release. vitest 4.1 rather than 5: 5 needs Node 22.12+ and Node 22's types, while the CLI supports Node 18+ and type-checks against Node 20.
+- `vitest` 1 → 4.1 (development only), and `npm audit fix` for the rest. This clears all nine `npm audit` findings (three critical, four high): `vitest`, `vite`, `vite-node`, `esbuild`, `tinypool`, `cross-spawn`, `nanoid`, `postcss` and `source-map-js`. All were in development tooling (`npm audit --omit=dev` already reported none), so nothing in the published package changed for it. vitest 4.1 rather than 5: 5 needs Node 22.12+ and Node 22's types, while the CLI supports Node 18+ and type-checks against Node 20.
 
 ## [1.9.0] - 2026-12-03
 

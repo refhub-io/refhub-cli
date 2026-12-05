@@ -430,6 +430,28 @@ export class RefHubClient {
     });
   }
 
+  /**
+   * The item's PDF from your Google Drive (API 2.11.0+). The API answers with a redirect to a link
+   * valid for a minute, which streams the file; fetch follows it. Only your own copy: the one whose
+   * link items carry as drive_pdf_url.
+   */
+  async downloadItemPdf(vaultId: string, itemId: string): Promise<PdfDownload> {
+    const res = await fetch(`${this.baseUrl}${path`/vaults/${vaultId}/items/${itemId}/pdf/content`}`, {
+      headers: { Authorization: this.headers['Authorization'] },
+    });
+    if (!res.ok) throw await errorFromResponse(res);
+    const type = res.headers.get('content-type') ?? '';
+    if (!res.body || !/application\/(pdf|octet-stream)/i.test(type)) {
+      throw new RefHubError(502, 'unexpected_response', `Expected a PDF, got ${type || 'no content type'}`, '');
+    }
+    const length = Number(res.headers.get('content-length'));
+    return {
+      body: res.body,
+      filename: filenameFromDisposition(res.headers.get('content-disposition')),
+      size: Number.isFinite(length) && length > 0 ? length : null,
+    };
+  }
+
 }
 
 export interface PdfUploadResult {
@@ -442,6 +464,19 @@ export interface PdfUploadResult {
   /** URL of the stored copy at `provider` (e.g. Google Drive) — distinct from `pdf_url` (the publisher-hosted PDF link) on Item. */
   driveUrl?: string;
   sourceUrl?: string | null;
+}
+
+export interface PdfDownload {
+  body: ReadableStream<Uint8Array>;
+  /** The file's name in Drive, from Content-Disposition. */
+  filename: string | null;
+  size: number | null;
+}
+
+/** The filename in a Content-Disposition header, if it has one. */
+export function filenameFromDisposition(header: string | null): string | null {
+  const match = /filename="([^"]*)"/i.exec(header ?? '') ?? /filename=([^;]+)/i.exec(header ?? '');
+  return match?.[1]?.trim() || null;
 }
 
 export interface PdfUploadSession {

@@ -13,6 +13,7 @@ project uses [Semantic Versioning](https://semver.org/). History prior to
 - **The import commands' result types match the API's responses.** `import bibtex` returns `{ created, errors, skipped_fields }` (the type said `{ created, skipped }`), and `import doi` and `import url` return the paper itself (the type said `{ item }`). Output is unchanged: the commands print what the API returns.
 
 ### Changed
+- **`import url`'s help no longer promises an Open Graph scrape.** The API doesn't fetch the page; the item is titled with the URL's host name.
 - **The README documents `--tags` on the import commands.** It needs the API at 2.17.11 or later, which applies `tag_ids` on import (earlier versions ignored it).
 
 ## [1.10.1] - 2026-12-13

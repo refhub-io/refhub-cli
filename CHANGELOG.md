@@ -6,6 +6,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.5.0 was not tracked in this file.
 
+## [1.11.0] - 2026-12-14
+
+### Added
+- **`refhub import url --title <title>`.** The API takes a title for a URL import and doesn't fetch the page, so without one the item is titled with the URL's host name.
+
+### Changed
+- **`import bibtex`'s result type has `duplicates`**: entries already in the vault, skipped by API 2.18.0+ (refhub-io/.netlify#93), which also answers `import doi` for a DOI already there with `409 duplicate_doi`. The README says so.
+
 ## [1.10.2] - 2026-12-13
 
 ### Fixed

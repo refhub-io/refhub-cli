@@ -323,8 +323,8 @@ export class RefHubClient {
     return this.req<ApiResponse<BibTeXImportResult>>('POST', path`/vaults/${vaultId}/import/bibtex`, { content: bibtex, tag_ids: tagIds });
   }
 
-  importUrl(vaultId: string, url: string, tagIds: string[] = []) {
-    return this.req<ApiResponse<Item>>('POST', path`/vaults/${vaultId}/import/url`, { url, tag_ids: tagIds });
+  importUrl(vaultId: string, url: string, tagIds: string[] = [], title?: string) {
+    return this.req<ApiResponse<Item>>('POST', path`/vaults/${vaultId}/import/url`, { url, tag_ids: tagIds, ...(title ? { title } : {}) });
   }
 
   // ── Export ───────────────────────────────────────────────────────────────────

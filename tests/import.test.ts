@@ -52,6 +52,15 @@ describe('import commands', () => {
     expect(body).toEqual({ content: '@article{key, title={T}}', tag_ids: ['t1', 't2'] });
   });
 
+  it('handleImportUrl sends --title when given, and leaves it out otherwise', async () => {
+    mockFetch({ data: { id: 'i1' } });
+    await handleImportUrl(client, 'v1', 'https://example.org/p', 't1', false, 'A Paper');
+    expect(JSON.parse(String(vi.mocked(fetch).mock.calls[0]?.[1]?.body))).toEqual({ url: 'https://example.org/p', tag_ids: ['t1'], title: 'A Paper' });
+    mockFetch({ data: { id: 'i2' } });
+    await handleImportUrl(client, 'v1', 'https://example.org/p', undefined, false);
+    expect(JSON.parse(String(vi.mocked(fetch).mock.calls[0]?.[1]?.body))).toEqual({ url: 'https://example.org/p', tag_ids: [] });
+  });
+
   it('handleImportUrl sends url in body', async () => {
     mockFetch({ data: { item: { id: 'i1' } } });
     await handleImportUrl(client, 'v1', 'https://arxiv.org/abs/2301.00001', undefined, false);

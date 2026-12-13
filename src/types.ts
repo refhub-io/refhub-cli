@@ -82,6 +82,8 @@ export interface PreviewResult {
 /** POST /vaults/:id/import/bibtex: what was created, the entries that failed, and the BibTeX fields refhub can't store. */
 export interface BibTeXImportResult {
   created: Item[];
+  /** Entries already in the vault (or earlier in the file), not imported again; API 2.18.0+. */
+  duplicates?: { bibtex_key: string | null; title: string; doi: string | null; item_id: string }[];
   errors: { title: string | null; error: string }[];
   skipped_fields: { bibtex_key: string | null; title: string | null; fields: string[] }[];
 }

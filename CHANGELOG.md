@@ -11,6 +11,8 @@ project uses [Semantic Versioning](https://semver.org/). History prior to
 ### Added
 - **`refhub import url --title <title>`.** The API takes a title for a URL import and doesn't fetch the page, so without one the item is titled with the URL's host name.
 
+- **API errors print their `details`.** The CLI kept only `retry_after_seconds` from the API's `error.details` and dropped the rest, so a `409 duplicate_doi` didn't say which item, an `invalid_relation_type` didn't list the allowed types, and `413 pdf_too_large` didn't give the Drive link. Errors now print `details` when the API sends it (`RefHubError.details`).
+
 ### Changed
 - **`import bibtex`'s result type has `duplicates`**: entries already in the vault, skipped by API 2.18.0+ (refhub-io/.netlify#93), which also answers `import doi` for a DOI already there with `409 duplicate_doi`. The README says so.
 

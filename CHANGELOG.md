@@ -6,6 +6,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.5.0 was not tracked in this file.
 
+## [1.10.1] - 2026-12-13
+
+### Changed
+- **The API's records are typed from refhub.io's generated database types** (refhub-io/refhub.io#267). `Vault`, `Item`, `Section`, `Tag`, `Relation` and `InboxItem` were hand-written; they're now each a database row from `src/generated/database.ts` (a verbatim copy of refhub.io's `types.ts`), picking the columns the API selects plus what it adds (`item_count`, `tag_ids`, `drive_pdf_url`). Their fields now say which can be null (a paper's `year`, `doi`, `authors`, a vault's `description`), where the hand-written types said they might be absent. Commands and output are unchanged.
+- `npm run types:sync` refreshes the copy; a new CI job, "Database types", fails when it differs from refhub.io's (not a required check, so a refhub.io migration doesn't block CLI pull requests).
+
 ## [1.10.0] - 2026-12-05
 
 ### Added

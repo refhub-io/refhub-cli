@@ -50,6 +50,8 @@ npm test
 npm run build
 ```
 
+The API's records (`Vault`, `Item`, `Section`, `Tag`, `Relation`, `InboxItem` in `src/types.ts`) are typed from `src/generated/database.ts`, a verbatim copy of refhub.io's generated database types. When refhub.io's schema changes, the CI job "Database types" turns red: run `npm run types:sync` and commit the copy. If the API starts returning a different set of columns, update the matching `Pick<…>` in `src/types.ts` (they mirror the API's `*_SELECT` constants).
+
 For anything touching the published entry point or package files, verify a real local install cycle:
 
 ```sh

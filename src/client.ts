@@ -315,15 +315,16 @@ export class RefHubClient {
   // ── Import ───────────────────────────────────────────────────────────────────
 
   importDoi(vaultId: string, doi: string, tagIds: string[] = []) {
-    return this.req<ApiResponse<{ item: Item }>>('POST', path`/vaults/${vaultId}/import/doi`, { doi, tag_ids: tagIds });
+    return this.req<ApiResponse<Item>>('POST', path`/vaults/${vaultId}/import/doi`, { doi, tag_ids: tagIds });
   }
 
   importBibtex(vaultId: string, bibtex: string, tagIds: string[] = []) {
-    return this.req<ApiResponse<BibTeXImportResult>>('POST', path`/vaults/${vaultId}/import/bibtex`, { bibtex, tag_ids: tagIds });
+    // The API's field is `content`; `bibtex` only works from API 2.17.11 on.
+    return this.req<ApiResponse<BibTeXImportResult>>('POST', path`/vaults/${vaultId}/import/bibtex`, { content: bibtex, tag_ids: tagIds });
   }
 
   importUrl(vaultId: string, url: string, tagIds: string[] = []) {
-    return this.req<ApiResponse<{ item: Item }>>('POST', path`/vaults/${vaultId}/import/url`, { url, tag_ids: tagIds });
+    return this.req<ApiResponse<Item>>('POST', path`/vaults/${vaultId}/import/url`, { url, tag_ids: tagIds });
   }
 
   // ── Export ───────────────────────────────────────────────────────────────────

@@ -82,7 +82,7 @@ export function registerImport(program: Command): void {
 
   imp
     .command('url')
-    .description('Import a reference from a URL (Open Graph scrape)')
+    .description('Import a reference from a URL (the page is not fetched; the item is titled with its host name)')
     .requiredOption('--vault <id>')
     .requiredOption('--url <url>')
     .option('--tags <ids>', 'comma-separated tag IDs to attach')

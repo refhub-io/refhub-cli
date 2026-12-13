@@ -182,9 +182,11 @@ refhub inbox delete <itemId> --confirm
 
 ```bash
 refhub import doi --vault <id> --doi <doi> [--tags <id,id>]
-refhub import bibtex --vault <id> (--bibtex <string> | --file <path>) [--tags]
-refhub import url --vault <id> --url <url> [--tags]
+refhub import bibtex --vault <id> (--bibtex <string> | --file <path>) [--tags <id,id>]
+refhub import url --vault <id> --url <url> [--tags <id,id>]
 ```
+
+`--tags` tags every paper the import creates; each tag must belong to the vault, or nothing is imported. It needs the API at 2.17.11 or later: earlier versions ignore it. `import bibtex` prints `{ created, errors, skipped_fields }`: an entry that fails is listed in `errors` while the rest are still created, and `skipped_fields` lists the BibTeX fields refhub has no place for.
 
 ### export
 

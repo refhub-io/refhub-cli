@@ -79,9 +79,11 @@ export interface PreviewResult {
   invalid: Array<{ item: unknown; error: string }>;
 }
 
+/** POST /vaults/:id/import/bibtex: what was created, the entries that failed, and the BibTeX fields refhub can't store. */
 export interface BibTeXImportResult {
   created: Item[];
-  skipped: string[];
+  errors: { title: string | null; error: string }[];
+  skipped_fields: { bibtex_key: string | null; title: string | null; fields: string[] }[];
 }
 
 export interface AuditEntry {

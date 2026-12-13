@@ -45,11 +45,11 @@ describe('import commands', () => {
     expect(body.tag_ids).toEqual(['t1', 't2']);
   });
 
-  it('handleImportBibtex sends bibtex string', async () => {
-    mockFetch({ data: { created: [], skipped: [] } });
-    await handleImportBibtex(client, 'v1', '@article{key, title={T}}', undefined, false);
+  it('handleImportBibtex sends the BibTeX as content, the field the API reads', async () => {
+    mockFetch({ data: { created: [], errors: [], skipped_fields: [] } });
+    await handleImportBibtex(client, 'v1', '@article{key, title={T}}', 't1,t2', false);
     const body = JSON.parse(String(vi.mocked(fetch).mock.calls[0]?.[1]?.body));
-    expect(body.bibtex).toContain('@article');
+    expect(body).toEqual({ content: '@article{key, title={T}}', tag_ids: ['t1', 't2'] });
   });
 
   it('handleImportUrl sends url in body', async () => {

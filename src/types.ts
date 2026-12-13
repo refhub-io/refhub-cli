@@ -1,77 +1,49 @@
+import type { Tables as Row } from './generated/database.js';
+
 /** The relation types the API accepts, in the order help text lists them (refhub-io/.netlify#48). */
 export const RELATION_TYPES = ['cites', 'extends', 'builds_on', 'contradicts', 'reviews', 'related'] as const;
 
 export type RelationType = (typeof RELATION_TYPES)[number];
 
-export interface Vault {
-  id: string;
-  name: string;
-  description?: string;
-  color?: string;
-  visibility: 'private' | 'protected' | 'public';
-  category?: string;
-  abstract?: string;
-  public_slug?: string;
+/**
+ * The API's records are database rows, so they're typed from refhub.io's generated database types
+ * (src/generated/database.ts, a copy CI keeps in step: refhub-io/refhub.io#267). Each picks the
+ * columns the API selects (its *_SELECT constants in refhub-io/.netlify), plus what it adds.
+ */
+
+/** VAULT_SELECT, plus the API's paper count. */
+export type Vault = Pick<Row<'vaults'>,
+  'id' | 'user_id' | 'name' | 'description' | 'color' | 'public_slug' | 'category' | 'abstract'
+  | 'created_at' | 'updated_at' | 'visibility' | 'archived_at'> & {
   item_count: number;
-  created_at: string;
-  updated_at: string;
-  /** Set once, permanently, when the vault is archived. No unarchive path exists. */
-  archived_at: string | null;
-}
+};
 
-export interface Item {
-  id: string;
-  vault_id: string;
-  original_publication_id: string;
-  title: string;
-  authors?: string[];
-  year?: number;
-  doi?: string;
-  url?: string;
-  bibtex_key?: string;
-  abstract?: string;
-  notes?: string;
-  pdf_url?: string;
-  drive_pdf_url?: string | null;
+/** The bibliographic columns (PUBLICATION_FIELDS). */
+type PaperColumns =
+  | 'title' | 'authors' | 'year' | 'journal' | 'volume' | 'issue' | 'pages' | 'doi' | 'url' | 'abstract'
+  | 'pdf_url' | 'bibtex_key' | 'publication_type' | 'notes' | 'booktitle' | 'chapter' | 'edition' | 'editor'
+  | 'howpublished' | 'institution' | 'number' | 'organization' | 'publisher' | 'school' | 'series' | 'type'
+  | 'eid' | 'isbn' | 'issn' | 'keywords' | 'reading_state' | 'important';
+
+/** A vault's paper: VAULT_PUBLICATION_SELECT, plus its tags and, where the API adds it, the Drive PDF link. */
+export type Item = Pick<Row<'vault_publications'>,
+  | 'id' | 'vault_id' | 'original_publication_id' | 'created_by' | 'version' | 'created_at' | 'updated_at'
+  | 'section_id' | 'section_position' | 'featured' | 'featured_note' | PaperColumns> & {
   tag_ids: string[];
-  section_id?: string | null;
-  section_position?: number;
-  featured?: boolean;
-  featured_note?: string | null;
-  version: number;
-  created_at: string;
-  updated_at: string;
-}
+  drive_pdf_url?: string | null;
+};
 
-export interface Section {
-  id: string;
-  vault_id: string;
-  name: string;
-  description?: string | null;
-  position: number;
-  created_at: string;
-  updated_at: string;
-}
+/** SECTION_SELECT. */
+export type Section = Pick<Row<'vault_sections'>, 'id' | 'vault_id' | 'name' | 'description' | 'position' | 'created_at' | 'updated_at'>;
 
-/** As the API returns it: tags carry no vault id or update time. */
-export interface Tag {
-  id: string;
-  name: string;
-  color?: string;
-  parent_id?: string | null;
-  depth?: number;
-  created_at: string;
-}
+/** TAG_SELECT: tags carry no vault id or update time. */
+export type Tag = Pick<Row<'tags'>, 'id' | 'name' | 'color' | 'parent_id' | 'depth' | 'created_at'>;
 
-/** As the API returns it: a relation belongs to its papers, not to a vault, and isn't updated in place. */
-export interface Relation {
-  id: string;
-  publication_id: string;
-  related_publication_id: string;
+/** RELATION_SELECT: a relation belongs to its papers, not to a vault, and isn't updated in place. */
+export type Relation = Omit<Pick<Row<'publication_relations'>,
+  'id' | 'publication_id' | 'related_publication_id' | 'relation_type' | 'created_at' | 'created_by'>, 'relation_type'> & {
   relation_type: RelationType;
-  created_at: string;
-  created_by?: string | null;
-}
+};
 
 export interface Share {
   id: string;
@@ -126,20 +98,15 @@ export interface AuditEntry {
 export type InboxSourceType = 'doi' | 'bibtex' | 'manual';
 export type InboxItemStatus = 'pending' | 'accepted' | 'rejected' | 'merged';
 
-export interface InboxItem {
-  id: string;
+/** INBOX_ITEM_SELECT; status and source_type are text columns holding these values. */
+export type InboxItem = Omit<Pick<Row<'inbox_items'>,
+  | 'id' | 'status' | 'source_type' | 'source_ref' | 'parsed_fields' | 'suggested_vault_id' | 'suggested_tag_ids'
+  | 'duplicate_of_publication_id' | 'filed_publication_id' | 'sort_order' | 'created_at' | 'updated_at'>,
+  'status' | 'source_type' | 'parsed_fields'> & {
   status: InboxItemStatus;
   source_type: InboxSourceType;
-  source_ref: string;
   parsed_fields: Record<string, unknown>;
-  suggested_vault_id: string | null;
-  suggested_tag_ids: string[] | null;
-  duplicate_of_publication_id: string | null;
-  filed_publication_id: string | null;
-  sort_order: number;
-  created_at: string;
-  updated_at: string;
-}
+};
 
 export interface ApiResponse<T> {
   data: T;

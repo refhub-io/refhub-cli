@@ -17,6 +17,9 @@ project uses [Semantic Versioning](https://semver.org/). History prior to
 - `src/generated/database.ts` synced with refhub.io's generated types (`npm run types:sync`): they now have the API rate-limit table and function (refhub-io/refhub.io#420). Nothing in the CLI uses them.
 - **`import bibtex`'s result type has `duplicates`**: entries already in the vault, skipped by API 2.18.0+ (refhub-io/.netlify#93), which also answers `import doi` for a DOI already there with `409 duplicate_doi`. The README says so.
 
+### Removed
+- **`docs/superpowers/` is no longer in the repo**: the CLI's original design spec and implementation plan (April 2026), long since shipped and superseded by the README. They're git-ignored, so local copies stay.
+
 ## [1.10.2] - 2026-12-13
 
 ### Fixed

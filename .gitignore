@@ -1,2 +1,5 @@
 node_modules/
 dist/
+
+# Agent planning notes (specs and plans), kept locally, not in the repo
+docs/superpowers/

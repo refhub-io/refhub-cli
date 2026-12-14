@@ -6,6 +6,20 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.5.0 was not tracked in this file.
 
+## [1.11.0] - 2026-12-14
+
+### Added
+- **`refhub import url --title <title>`.** The API takes a title for a URL import and doesn't fetch the page, so without one the item is titled with the URL's host name.
+
+- **API errors print their `details`.** The CLI kept only `retry_after_seconds` from the API's `error.details` and dropped the rest, so a `409 duplicate_doi` didn't say which item, an `invalid_relation_type` didn't list the allowed types, and `413 pdf_too_large` didn't give the Drive link. Errors now print `details` when the API sends it (`RefHubError.details`).
+
+### Changed
+- `src/generated/database.ts` synced with refhub.io's generated types (`npm run types:sync`): they now have the API rate-limit table and function (refhub-io/refhub.io#420). Nothing in the CLI uses them.
+- **`import bibtex`'s result type has `duplicates`**: entries already in the vault, skipped by API 2.18.0+ (refhub-io/.netlify#93), which also answers `import doi` for a DOI already there with `409 duplicate_doi`. The README says so.
+
+### Removed
+- **`docs/superpowers/` is no longer in the repo**: the CLI's original design spec and implementation plan (April 2026), long since shipped and superseded by the README. They're git-ignored, so local copies stay.
+
 ## [1.10.2] - 2026-12-13
 
 ### Fixed

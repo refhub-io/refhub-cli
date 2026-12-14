@@ -37,8 +37,9 @@ export async function handleImportUrl(
   url: string,
   tagsCsv: string | undefined,
   tableMode: boolean,
+  title?: string,
 ): Promise<void> {
-  const result = await client.importUrl(vaultId, url, parseTags(tagsCsv));
+  const result = await client.importUrl(vaultId, url, parseTags(tagsCsv), title);
   format(result, tableMode);
 }
 
@@ -82,12 +83,13 @@ export function registerImport(program: Command): void {
 
   imp
     .command('url')
-    .description('Import a reference from a URL (the page is not fetched; the item is titled with its host name)')
+    .description('Import a reference from a URL (the page is not fetched: pass --title, or the item is titled with its host name)')
     .requiredOption('--vault <id>')
     .requiredOption('--url <url>')
+    .option('--title <title>', "the item's title (default: the URL's host name)")
     .option('--tags <ids>', 'comma-separated tag IDs to attach')
     .action(action(async ({ opts, g, getClient }) => {
       const client = getClient();
-      await handleImportUrl(client, opts.vault, opts.url, opts.tags, g.table ?? false);
+      await handleImportUrl(client, opts.vault, opts.url, opts.tags, g.table ?? false, opts.title);
     }));
 }

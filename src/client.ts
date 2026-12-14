@@ -11,6 +11,8 @@ export class RefHubError extends Error {
   readonly request_id: string;
   readonly status: number;
   readonly retry_after_seconds?: number;
+  /** The API's `error.details`: e.g. the existing item for a duplicate, the allowed values for a bad one. */
+  readonly details?: Record<string, unknown>;
 
   constructor(
     status: number,
@@ -18,6 +20,7 @@ export class RefHubError extends Error {
     message: string,
     request_id: string,
     retry_after_seconds?: number,
+    details?: Record<string, unknown>,
   ) {
     super(message);
     this.name = 'RefHubError';
@@ -25,6 +28,7 @@ export class RefHubError extends Error {
     this.code = code;
     this.request_id = request_id;
     this.retry_after_seconds = retry_after_seconds;
+    this.details = details;
   }
 }
 
@@ -42,6 +46,7 @@ async function errorFromResponse(res: Response): Promise<RefHubError> {
     String(err['message'] ?? `HTTP ${res.status}`),
     String((payload['meta'] as Record<string, unknown> | undefined)?.['request_id'] ?? err['request_id'] ?? ''),
     retryAfter,
+    details && typeof details === 'object' && !Array.isArray(details) ? details : undefined,
   );
 }
 
@@ -323,8 +328,8 @@ export class RefHubClient {
     return this.req<ApiResponse<BibTeXImportResult>>('POST', path`/vaults/${vaultId}/import/bibtex`, { content: bibtex, tag_ids: tagIds });
   }
 
-  importUrl(vaultId: string, url: string, tagIds: string[] = []) {
-    return this.req<ApiResponse<Item>>('POST', path`/vaults/${vaultId}/import/url`, { url, tag_ids: tagIds });
+  importUrl(vaultId: string, url: string, tagIds: string[] = [], title?: string) {
+    return this.req<ApiResponse<Item>>('POST', path`/vaults/${vaultId}/import/url`, { url, tag_ids: tagIds, ...(title ? { title } : {}) });
   }
 
   // ── Export ───────────────────────────────────────────────────────────────────
@@ -521,6 +526,7 @@ export async function run(fn: () => Promise<void>): Promise<void> {
             message: err.message,
             request_id: err.request_id,
             ...(err.retry_after_seconds !== undefined ? { retry_after_seconds: err.retry_after_seconds } : {}),
+            ...(err.details ? { details: err.details } : {}),
           },
         }) + '\n',
       );

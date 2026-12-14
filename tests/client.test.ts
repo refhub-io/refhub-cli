@@ -199,6 +199,21 @@ describe('one error path', () => {
     expect(JSON.parse(out.stderr())).toEqual({ error: { code: 'confirm_required', message: 'Pass --confirm.' } });
   });
 
+  it("run() prints an API error's details, e.g. the existing item for a duplicate", async () => {
+    mockFetch({ error: { code: 'duplicate_doi', message: 'DOI 10.1/x is already in this vault', details: { item_id: 'vp1', title: 'T' } }, meta: { request_id: 'req_9' } }, false, 409);
+    const out = captureExit();
+    const client = new RefHubClient('rhk_test_key');
+    await expect(run(() => client.listVaults())).rejects.toThrow('exit 1');
+    expect(JSON.parse(out.stderr())).toEqual({ error: { code: 'duplicate_doi', message: 'DOI 10.1/x is already in this vault', request_id: 'req_9', details: { item_id: 'vp1', title: 'T' } } });
+  });
+
+  it('run() leaves details out when the API sends none', async () => {
+    mockFetch({ error: { code: 'vault_not_found', message: 'nope' }, meta: { request_id: 'req_10' } }, false, 404);
+    const out = captureExit();
+    await expect(run(() => new RefHubClient('rhk_test_key').listVaults())).rejects.toThrow('exit 1');
+    expect(JSON.parse(out.stderr()).error).not.toHaveProperty('details');
+  });
+
   it('action() reports a usage error before it needs an API key', async () => {
     delete process.env['REFHUB_API_KEY'];
     const out = captureExit();

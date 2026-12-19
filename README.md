@@ -29,7 +29,7 @@ npm link
 
 ## // auth
 
-The CLI uses a RefHub API key for normal agent/runtime work:
+The CLI uses a refhub API key for normal agent/runtime work:
 
 **API key** — required for all vault/item/tag/relation/import/export/audit commands:
 ```bash
@@ -39,7 +39,7 @@ refhub --api-key <key> vaults list
 ```
 Resolution order: `--api-key` flag → `REFHUB_API_KEY` env → exit 3.
 
-Session JWTs are no longer required for CLI enrichment or item PDF upload. Browser/account setup flows still use RefHub web auth: API key creation/revocation and Google Drive connect/disconnect.
+Session JWTs are no longer required for CLI enrichment or item PDF upload. Browser/account setup flows still use refhub web auth: API key creation/revocation and Google Drive connect/disconnect.
 
 ---
 
@@ -74,15 +74,15 @@ errors always go to stderr as json, regardless of `--table`.
 ```bash
 refhub vaults list
 refhub vaults get <vaultId>
-refhub vaults create --name <n> [--description] [--color] [--visibility] [--category]
-refhub vaults update <vaultId> [--name] [--description] [--color] [--category]
+refhub vaults create --name <n> [--description] [--abstract] [--color] [--visibility] [--category]
+refhub vaults update <vaultId> [--name] [--description] [--abstract] [--color] [--category]
 refhub vaults delete <vaultId> --confirm
 refhub vaults archive <vaultId> --confirm
 refhub vaults visibility <vaultId> --visibility <private|protected|public> [--slug]
 
 # shares
 refhub vaults shares list <vaultId>
-refhub vaults shares add <vaultId> --email <e> --role <viewer|editor>
+refhub vaults shares add <vaultId> --email <e> [--name <n>] --role <viewer|editor>
 refhub vaults shares update <vaultId> <shareId> --role <viewer|editor>
 refhub vaults shares remove <vaultId> <shareId>
 ```
@@ -145,7 +145,7 @@ refhub relations update --vault <id> <relationId> --type <...>
 refhub relations delete --vault <id> <relationId>
 ```
 
-`refhub relations scan` is client-side orchestration on top of the existing `discover`/manual-relation building blocks — there is no dedicated backend route for it, same as `enrich`. For each vault item with a DOI, it looks up the item's Semantic Scholar paper id, fetches its references and citations, and matches each returned paper against sibling items already in the same vault (DOI match first, falling back to an exact, case-insensitive title match), mirroring the RefHub frontend's own relationship-suggestion matching. Every match becomes a `cites` relation — item → reference for references, matched-paper → item for citations — skipping any pair that already has a relation between them.
+`refhub relations scan` is client-side orchestration on top of the existing `discover`/manual-relation building blocks — there is no dedicated backend route for it, same as `enrich`. For each vault item with a DOI, it looks up the item's Semantic Scholar paper id, fetches its references and citations, and matches each returned paper against sibling items already in the same vault (DOI match first, falling back to an exact, case-insensitive title match), mirroring the refhub frontend's own relationship-suggestion matching. Every match becomes a `cites` relation — item → reference for references, matched-paper → item for citations — skipping any pair that already has a relation between them.
 
 ```bash
 refhub relations scan --vault <id> [--item <itemId>] [--dry-run] [--limit <n>]
@@ -220,7 +220,7 @@ refhub discover add --vault <id> --file <semantic-scholar-results.json> [--idemp
 
 ### enrich
 
-Enriches incomplete publication metadata by looking up each item's DOI against Semantic Scholar and patching missing fields (title, authors, year, abstract). Requires only the RefHub API key (`vaults:read` for lookup plus `vaults:write` when patching items).
+Enriches incomplete publication metadata by looking up each item's DOI against Semantic Scholar and patching missing fields (title, authors, year, abstract). Requires only the refhub API key (`vaults:read` for lookup plus `vaults:write` when patching items).
 
 ```bash
 refhub enrich --vault <id> [--item <itemId>] [--dry-run]
@@ -232,7 +232,7 @@ refhub enrich --vault <id> [--item <itemId>] [--dry-run]
 
 ### pdf
 
-Uploads a PDF file to the user's linked Google Drive and links it to a vault item, or downloads it again. Requires only the RefHub API key (`vaults:write`) after Google Drive has been connected in the RefHub web account UI.
+Uploads a PDF file to the user's linked Google Drive and links it to a vault item, or downloads it again. Requires only the refhub API key (`vaults:write`) after Google Drive has been connected in the refhub web account UI.
 
 ```bash
 refhub pdf upload --vault <vaultId> --item <itemId> --file <path/to/file.pdf>
@@ -250,7 +250,7 @@ refhub pdf download --vault <vaultId> --item <itemId> --output <path/to/file.pdf
 ```
 
 - it's your own copy: the PDF in your Drive whose link is the item's `drive_pdf_url`. Another member's PDF in a shared vault lives in their Drive and isn't available.
-- the file streams through the RefHub API (`GET /api/v1/vaults/:vaultId/items/:itemId/pdf/content`, which redirects to a one-minute download link); no Google token is ever handed out.
+- the file streams through the refhub API (`GET /api/v1/vaults/:vaultId/items/:itemId/pdf/content`, which redirects to a one-minute download link); no Google token is ever handed out.
 - an existing file at `--output` is only replaced with `--force`. The PDF is written to a temporary file next to it and renamed when complete, so a failed download leaves nothing behind.
 - prints `{ data: { path, bytes, filename } }`, where `filename` is the file's name in Drive.
 - errors: `pdf_not_found` (no PDF of yours for the item), `google_drive_not_linked`, `pdf_too_large` (over 20 MB, the most the API can stream; open it from `drive_pdf_url` instead), `output_exists`.

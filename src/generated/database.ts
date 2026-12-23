@@ -103,6 +103,86 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"bibbi_conversations": {
+                  Row: {
+                    "created_at": string,"id": string,"last_message_at": string,"title": string,"user_id": string,"vault_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"last_message_at"?: string,"title"?: string,"user_id": string,"vault_id"?: string | null
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"last_message_at"?: string,"title"?: string,"user_id"?: string,"vault_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "bibbi_conversations_vault_id_fkey"
+      columns: ["vault_id"]
+isOneToOne: false
+      referencedRelation: "vaults"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"bibbi_messages": {
+                  Row: {
+                    "content": string,"conversation_id": string,"created_at": string,"id": string,"reasoning": string | null,"role": string,"seq": number,"tool_call_id": string | null,"tool_calls": Json | null,"tool_name": string | null,"usage": Json | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "content"?: string,"conversation_id": string,"created_at"?: string,"id"?: string,"reasoning"?: string | null,"role": string,"seq": number,"tool_call_id"?: string | null,"tool_calls"?: Json | null,"tool_name"?: string | null,"usage"?: Json | null
+                  }
+                  Update: {
+                    "content"?: string,"conversation_id"?: string,"created_at"?: string,"id"?: string,"reasoning"?: string | null,"role"?: string,"seq"?: number,"tool_call_id"?: string | null,"tool_calls"?: Json | null,"tool_name"?: string | null,"usage"?: Json | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "bibbi_messages_conversation_id_fkey"
+      columns: ["conversation_id"]
+isOneToOne: false
+      referencedRelation: "bibbi_conversations"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"bibbi_proposals": {
+                  Row: {
+                    "conversation_id": string,"created_at": string,"decided_at": string | null,"error": string | null,"id": string,"kind": string,"payload": NonNullable<Json>,"result": Json | null,"status": string,"summary": string,"tool_call_id": string,"user_id": string,"vault_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "conversation_id": string,"created_at"?: string,"decided_at"?: string | null,"error"?: string | null,"id"?: string,"kind": string,"payload": NonNullable<Json>,"result"?: Json | null,"status"?: string,"summary": string,"tool_call_id": string,"user_id": string,"vault_id"?: string | null
+                  }
+                  Update: {
+                    "conversation_id"?: string,"created_at"?: string,"decided_at"?: string | null,"error"?: string | null,"id"?: string,"kind"?: string,"payload"?: NonNullable<Json>,"result"?: Json | null,"status"?: string,"summary"?: string,"tool_call_id"?: string,"user_id"?: string,"vault_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "bibbi_proposals_conversation_id_fkey"
+      columns: ["conversation_id"]
+isOneToOne: false
+      referencedRelation: "bibbi_conversations"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "bibbi_proposals_vault_id_fkey"
+      columns: ["vault_id"]
+isOneToOne: false
+      referencedRelation: "vaults"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"bibbi_settings": {
+                  Row: {
+                    "model": string,"provider": string,"reasoning_effort": string | null,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "model": string,"provider": string,"reasoning_effort"?: string | null,"updated_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "model"?: string,"provider"?: string,"reasoning_effort"?: string | null,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"inbox_items": {
                   Row: {
                     "created_at": string,"duplicate_of_publication_id": string | null,"filed_publication_id": string | null,"id": string,"parsed_fields": NonNullable<Json>,"sort_order": number,"source_ref": string,"source_type": string,"status": string,"suggested_tag_ids": (string)[] | null,"suggested_vault_id": string | null,"updated_at": string,"user_id": string
@@ -199,6 +279,12 @@ isOneToOne: false
       foreignKeyName: "publication_pdf_assets_vault_publication_id_fkey"
       columns: ["vault_publication_id"]
 isOneToOne: false
+      referencedRelation: "readable_vault_publications"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "publication_pdf_assets_vault_publication_id_fkey"
+      columns: ["vault_publication_id"]
+isOneToOne: false
       referencedRelation: "vault_publications"
       referencedColumns: ["id"]
     }
@@ -219,7 +305,19 @@ isOneToOne: false
       foreignKeyName: "publication_relations_publication_id_fkey"
       columns: ["publication_id"]
 isOneToOne: false
+      referencedRelation: "readable_vault_publications"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "publication_relations_publication_id_fkey"
+      columns: ["publication_id"]
+isOneToOne: false
       referencedRelation: "vault_publications"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "publication_relations_related_publication_id_fkey"
+      columns: ["related_publication_id"]
+isOneToOne: false
+      referencedRelation: "readable_vault_publications"
       referencedColumns: ["id"]
     },{
       foreignKeyName: "publication_relations_related_publication_id_fkey"
@@ -252,6 +350,12 @@ isOneToOne: false
       columns: ["tag_id"]
 isOneToOne: false
       referencedRelation: "tags"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "publication_tags_vault_publication_id_fkey"
+      columns: ["vault_publication_id"]
+isOneToOne: false
+      referencedRelation: "readable_vault_publications"
       referencedColumns: ["id"]
     },{
       foreignKeyName: "publication_tags_vault_publication_id_fkey"
@@ -345,14 +449,14 @@ isOneToOne: false
                   ]
                 },"user_provider_keys": {
                   Row: {
-                    "created_at": string,"encrypted_key": string,"key_hint": string,"last_error": string | null,"last_used_at": string | null,"provider": string,"status": string,"updated_at": string,"user_id": string
+                    "base_url": string | null,"created_at": string,"encrypted_key": string | null,"key_hint": string | null,"last_error": string | null,"last_used_at": string | null,"provider": string,"status": string,"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"encrypted_key": string,"key_hint": string,"last_error"?: string | null,"last_used_at"?: string | null,"provider": string,"status"?: string,"updated_at"?: string,"user_id": string
+                    "base_url"?: string | null,"created_at"?: string,"encrypted_key"?: string | null,"key_hint"?: string | null,"last_error"?: string | null,"last_used_at"?: string | null,"provider": string,"status"?: string,"updated_at"?: string,"user_id": string
                   }
                   Update: {
-                    "created_at"?: string,"encrypted_key"?: string,"key_hint"?: string,"last_error"?: string | null,"last_used_at"?: string | null,"provider"?: string,"status"?: string,"updated_at"?: string,"user_id"?: string
+                    "base_url"?: string | null,"created_at"?: string,"encrypted_key"?: string | null,"key_hint"?: string | null,"last_error"?: string | null,"last_used_at"?: string | null,"provider"?: string,"status"?: string,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     
@@ -543,14 +647,14 @@ isOneToOne: true
                   ]
                 },"vaults": {
                   Row: {
-                    "abstract": string | null,"archived_at": string | null,"category": string | null,"color": string | null,"created_at": string,"description": string | null,"id": string,"name": string,"public_slug": string | null,"updated_at": string,"user_id": string,"visibility": Database["public"]['Enums']["vault_visibility"]
+                    "abstract": string | null,"archived_at": string | null,"bibbi_allowed": boolean,"category": string | null,"color": string | null,"created_at": string,"description": string | null,"id": string,"name": string,"public_slug": string | null,"updated_at": string,"user_id": string,"visibility": Database["public"]['Enums']["vault_visibility"]
                   }
                   ComputedFields: never
                   Insert: {
-                    "abstract"?: string | null,"archived_at"?: string | null,"category"?: string | null,"color"?: string | null,"created_at"?: string,"description"?: string | null,"id"?: string,"name": string,"public_slug"?: string | null,"updated_at"?: string,"user_id": string,"visibility"?: Database["public"]['Enums']["vault_visibility"]
+                    "abstract"?: string | null,"archived_at"?: string | null,"bibbi_allowed"?: boolean,"category"?: string | null,"color"?: string | null,"created_at"?: string,"description"?: string | null,"id"?: string,"name": string,"public_slug"?: string | null,"updated_at"?: string,"user_id": string,"visibility"?: Database["public"]['Enums']["vault_visibility"]
                   }
                   Update: {
-                    "abstract"?: string | null,"archived_at"?: string | null,"category"?: string | null,"color"?: string | null,"created_at"?: string,"description"?: string | null,"id"?: string,"name"?: string,"public_slug"?: string | null,"updated_at"?: string,"user_id"?: string,"visibility"?: Database["public"]['Enums']["vault_visibility"]
+                    "abstract"?: string | null,"archived_at"?: string | null,"bibbi_allowed"?: boolean,"category"?: string | null,"color"?: string | null,"created_at"?: string,"description"?: string | null,"id"?: string,"name"?: string,"public_slug"?: string | null,"updated_at"?: string,"user_id"?: string,"visibility"?: Database["public"]['Enums']["vault_visibility"]
                   }
                   Relationships: [
                     
@@ -558,7 +662,33 @@ isOneToOne: true
                 }
           }
           Views: {
-            [_ in never]: never
+            "readable_vault_publications": {
+                  Row: {
+                    "abstract": string | null,"authors": (string)[] | null,"bibtex_key": string | null,"booktitle": string | null,"chapter": string | null,"created_at": string | null,"created_by": string | null,"detached_at": string | null,"doi": string | null,"edition": string | null,"editor": (string)[] | null,"eid": string | null,"featured": boolean,"featured_note": string | null,"howpublished": string | null,"id": string,"important": boolean | null,"institution": string | null,"isbn": string | null,"issn": string | null,"issue": string | null,"journal": string | null,"keywords": (string)[] | null,"notes": string | null,"number": string | null,"organization": string | null,"original_publication_id": string | null,"pages": string | null,"pdf_url": string | null,"publication_type": string | null,"publisher": string | null,"reading_state": string | null,"school": string | null,"section_id": string | null,"section_position": number,"series": string | null,"title": string,"type": string | null,"updated_at": string | null,"updated_by": string | null,"url": string | null,"vault_id": string,"version": number | null,"volume": string | null,"year": number | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    {
+      foreignKeyName: "vault_publications_original_publication_id_fkey"
+      columns: ["original_publication_id"]
+isOneToOne: false
+      referencedRelation: "publications"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "vault_publications_section_id_fkey"
+      columns: ["section_id"]
+isOneToOne: false
+      referencedRelation: "vault_sections"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "vault_publications_vault_id_fkey"
+      columns: ["vault_id"]
+isOneToOne: false
+      referencedRelation: "vaults"
+      referencedColumns: ["id"]
+    }
+                  ]
+                }
           }
           Functions: {
             "accept_inbox_item":
@@ -698,6 +828,9 @@ isOneToOne: true
                            },
 "normalize_topic":
 { Args: { "value": string }; Returns: string
+                           },
+"notification_name":
+{ Args: { "p_user_id": string }; Returns: string
                            },
 "paper_edit_syncs":
 { Args: { "p_actor_user_id": string,"p_original_id": string,"p_vault_id": string }; Returns: boolean

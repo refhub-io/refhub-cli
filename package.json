@@ -1,6 +1,6 @@
 {
   "name": "@refhub/cli",
-  "version": "3.0.0",
+  "version": "3.0.1",
   "description": "refhub CLI execution layer for agent skills",
   "type": "module",
   "repository": {
@@ -24,7 +24,9 @@
     "test:watch": "vitest",
     "types:sync": "curl -fsSL https://raw.githubusercontent.com/refhub-io/refhub.io/main/src/integrations/supabase/types.ts -o src/generated/database.ts",
     "smoke": "tsx scripts/smoke.ts",
-    "dev": "tsx src/index.ts"
+    "dev": "tsx src/index.ts",
+    "routes:pin": "node scripts/route-drift.mjs --pin",
+    "routes:check": "node scripts/route-drift.mjs"
   },
   "files": [
     "dist",
@@ -43,5 +45,8 @@
     "tsx": "^4.7.0",
     "typescript": "^5.4.0",
     "vitest": "^4.1.12"
+  },
+  "refhub": {
+    "api": ">=3.7.0 <4"
   }
 }

@@ -12,6 +12,12 @@ In the npm package settings for `@refhub/cli`, add a Trusted Publisher for this 
 - Workflow file: `release.yml`
 - Environment: leave unset unless the workflow is later changed to use one
 
+## API drift check
+
+The CLI declares the API versions it supports in `package.json` (`refhub.api`) and pins the API's route list in `api-routes.json`. `tests/route-drift.test.ts` (part of `npm test`, so CI) checks that every route `src/client.ts` calls is on the pinned list, isn't deprecated, and that the pinned API version is in the declared range. The daily `API drift` workflow runs `node scripts/route-drift.mjs --live` against the live API and opens an issue titled "API drift: routes the CLI uses changed" (or comments on the open one) when it finds drift. If the live list can't be fetched, the run fails without an issue.
+
+After changing the client for an API change, or when the API adds routes you start using, re-pin with `npm run routes:pin`. When the API moves to a new major version, update `refhub.api` too. Routes are read from `this.req` / `this.reqText` calls and direct `fetch`es to `this.baseUrl`. A path part typed as a union of names (`kind: 'a' | 'b'`) is checked once per name.
+
 ## Publishing a release
 
 1. Update `package.json` and `package-lock.json` to the new semver version.

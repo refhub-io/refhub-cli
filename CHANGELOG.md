@@ -13,6 +13,7 @@ project uses [Semantic Versioning](https://semver.org/). History prior to
   - A test checks every route `src/client.ts` calls against the pinned list, and fails on a missing or deprecated route or an unsupported API version.
   - The daily `API drift` workflow runs the same check against the live API and opens (or comments on) an issue when something the CLI uses changed.
   - `npm run routes:check` runs the check against the pinned list, and `npm run routes:pin` re-pins the live list.
+- `src/generated/database.ts` synced from refhub.io (it had fallen behind, which failed the Database types check).
 - Nothing changes for users: commands, options and output are as in 3.0.0.
 
 ## [3.0.0] - 2026-12-19

@@ -204,8 +204,21 @@ export class RefHubClient {
     return this.req<ApiResponse<VaultStats>>('GET', path`/vaults/${vaultId}/stats`);
   }
 
-  getChanges(vaultId: string, since: string) {
-    return this.req<ApiResponse<Item[]>>('GET', path`/vaults/${vaultId}/changes?since=${since}`);
+  /**
+   * Every item changed since a time. API 3.16.0+ pages the feed (up to 1,000 a page, meta.total),
+   * so this follows the pages; an older API sends everything in one answer, with no total.
+   */
+  async getChanges(vaultId: string, since: string) {
+    type Page = ApiResponse<Item[]> & { meta?: { total?: number } & Record<string, unknown> };
+    const items: Item[] = [];
+    let last: Page | undefined;
+    for (let page = 1; ; page += 1) {
+      last = await this.req<Page>('GET', path`/vaults/${vaultId}/changes?since=${since}&page=${String(page)}`);
+      items.push(...last.data);
+      const total = last.meta?.total;
+      if (typeof total !== 'number' || last.data.length === 0 || items.length >= total) break;
+    }
+    return { ...last, data: items };
   }
 
   // ── Tags ─────────────────────────────────────────────────────────────────────

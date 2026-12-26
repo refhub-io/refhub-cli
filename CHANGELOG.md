@@ -6,6 +6,15 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.5.0 was not tracked in this file.
 
+## [3.0.4] - 2026-12-26
+
+### Changed
+- **The API drift check checks fields, not just routes** (refhub-io/.netlify#101). `scripts/route-drift.mjs` now reads the API's OpenAPI description (`GET /api/v1/openapi.json`, pinned as `api-openapi.json`; `api-routes.json` is gone).
+  - Every method of the client is called with sample arguments (`scripts/api-calls.mjs`) against a fake fetch, and every request it would send is validated.
+  - The route must be there and not deprecated; body fields must be ones the route takes, of the right type; query params must be ones the route declares; path ids must match. The API version must be in `refhub.api`.
+  - A test fails when a client method has no sample call, so new methods can't slip past.
+  - `npm run routes:check` / `routes:pin` and the daily `api-drift` workflow (now `npm ci` first) use it. Ajv and ajv-formats are dev dependencies only.
+
 ## [3.0.3] - 2026-12-26
 
 ### Changed

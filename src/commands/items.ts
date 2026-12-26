@@ -321,13 +321,13 @@ export function registerItems(program: Command): void {
     .command('search')
     .description('Search items in a vault')
     .requiredOption('--vault <id>')
-    .option('--q <query>', 'full-text search')
-    .option('--author <author>')
-    .option('--year <year>', '', parseYearOption)
-    .option('--doi <doi>')
-    .option('--tag <tagId>')
-    .option('--page <n>', '', parsePositiveInt)
-    .option('--limit <n>', '', parsePositiveInt)
+    .option('--q <query>', 'words to find: papers with every word in title, abstract, venue, authors or keywords (parts of words match), best first')
+    .option('--author <author>', "part of an author's name, any case or word order (\"smith\" or \"john smith\" finds \"Smith, John\")")
+    .option('--year <year>', 'publication year', parseYearOption)
+    .option('--doi <doi>', 'a DOI; case and a doi.org or doi: prefix are ignored')
+    .option('--tag <tagId>', 'papers with this tag')
+    .option('--page <n>', 'page number', parsePositiveInt)
+    .option('--limit <n>', 'results per page (max 100)', parsePositiveInt)
     .action(action(async ({ opts, g, getClient }) => {
       const client = getClient();
       await handleItemSearch(client, opts.vault, { q: opts.q, author: opts.author, year: opts.year === '' ? undefined : opts.year, doi: opts.doi, tag: opts.tag, page: opts.page, limit: opts.limit }, g.table ?? false);

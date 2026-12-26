@@ -1,6 +1,6 @@
 {
   "name": "@refhub/cli",
-  "version": "3.0.4",
+  "version": "3.0.5",
   "description": "refhub CLI execution layer for agent skills",
   "type": "module",
   "repository": {

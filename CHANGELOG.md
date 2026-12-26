@@ -6,6 +6,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.5.0 was not tracked in this file.
 
+## [3.0.3] - 2026-12-26
+
+### Changed
+- `items search --help` says what each filter matches: `--author` is part of an author's name, in any case or word order (API 3.17.1, refhub-io/.netlify#133), and `--q` is a word search over title, abstract, venue, authors and keywords. Before, `--author` had no description and `--q` said "full-text search".
+
 ## [3.0.2] - 2026-12-26
 
 ### Fixed

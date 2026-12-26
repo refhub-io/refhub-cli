@@ -6,6 +6,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.5.0 was not tracked in this file.
 
+## [3.0.2] - 2026-12-26
+
+### Fixed
+- **Number options are checked before anything is sent.** `--page`, `--limit` (audit, inbox, items list/search, discover, relations scan) must be a positive whole number, and `--position` (sections) a whole number; anything else stops the command with a clear message. `parseInt` used to send `NaN` or `null`, which API 3.15.0 refuses (and earlier versions silently ignored). `items search --year` uses the same parser as `items add/update` ("must be a whole year"), and `--year ""` searches without a year instead of sending an empty one.
+- **`items changes` gets every changed item.** API 3.16.0 pages the changes feed (up to 1,000 a page, `meta.total`); the client follows the pages. An older API, which sends everything at once without a total, is asked once.
+- `src/generated/database.ts` synced with refhub.io's generated types (`npm run types:sync`); CI's database-types check had drifted.
+
 ## [3.0.1] - 2026-12-23
 
 ### Added

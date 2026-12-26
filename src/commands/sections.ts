@@ -2,6 +2,7 @@
 import type { Command } from 'commander';
 import { RefHubClient, action } from '../client.js';
 import { format } from '../format.js';
+import { parseWholeNumber } from '../options.js';
 
 export async function handleSectionsList(client: RefHubClient, vaultId: string, tableMode: boolean): Promise<void> {
   const result = await client.listSections(vaultId);
@@ -59,7 +60,7 @@ export function registerSections(program: Command): void {
     .requiredOption('--vault <id>')
     .requiredOption('--name <name>')
     .option('--description <text>')
-    .option('--position <n>', 'sort position, defaults to 0', (v) => parseInt(v, 10))
+    .option('--position <n>', 'sort position, defaults to 0', parseWholeNumber)
     .action(action(async ({ opts, g, getClient }) => {
       const client = getClient();
       await handleSectionCreate(client, opts.vault, { name: opts.name, description: opts.description, position: opts.position }, g.table ?? false);
@@ -72,7 +73,7 @@ export function registerSections(program: Command): void {
     .requiredOption('--vault <id>')
     .option('--name <name>')
     .option('--description <text>')
-    .option('--position <n>', '', (v) => parseInt(v, 10))
+    .option('--position <n>', '', parseWholeNumber)
     .action(action(async ({ args: [sectionId], opts, g, getClient }) => {
       const client = getClient();
       await handleSectionUpdate(client, opts.vault, sectionId, { name: opts.name, description: opts.description, position: opts.position }, g.table ?? false);

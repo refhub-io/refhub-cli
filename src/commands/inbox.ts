@@ -3,6 +3,7 @@ import { readFileSync } from 'fs';
 import type { Command } from 'commander';
 import { RefHubClient, UsageError, action } from '../client.js';
 import { format } from '../format.js';
+import { parsePositiveInt } from '../options.js';
 
 export async function handleInboxList(
   client: RefHubClient,
@@ -75,8 +76,8 @@ export function registerInbox(program: Command): void {
   inbox
     .command('list')
     .description('List pending inbox items')
-    .option('--page <n>', 'page number', (v) => parseInt(v, 10))
-    .option('--limit <n>', 'results per page (server default 50, max 200)', (v) => parseInt(v, 10))
+    .option('--page <n>', 'page number', parsePositiveInt)
+    .option('--limit <n>', 'results per page (server default 50, max 200)', parsePositiveInt)
     .action(action(async ({ opts, g, getClient }) => {
       const client = getClient();
       await handleInboxList(client, { page: opts.page, limit: opts.limit }, g.table ?? false);

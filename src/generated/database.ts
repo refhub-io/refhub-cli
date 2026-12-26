@@ -143,6 +143,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"bibbi_pdf_texts": {
+                  Row: {
+                    "created_at": string,"id": string,"page_count": number,"pages": NonNullable<Json>,"sections": NonNullable<Json>,"source": string,"source_version": string | null,"text_layer": boolean,"user_id": string,"vault_publication_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"page_count": number,"pages": NonNullable<Json>,"sections": NonNullable<Json>,"source": string,"source_version"?: string | null,"text_layer": boolean,"user_id": string,"vault_publication_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"page_count"?: number,"pages"?: NonNullable<Json>,"sections"?: NonNullable<Json>,"source"?: string,"source_version"?: string | null,"text_layer"?: boolean,"user_id"?: string,"vault_publication_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "bibbi_pdf_texts_vault_publication_id_fkey"
+      columns: ["vault_publication_id"]
+isOneToOne: false
+      referencedRelation: "readable_vault_publications"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "bibbi_pdf_texts_vault_publication_id_fkey"
+      columns: ["vault_publication_id"]
+isOneToOne: false
+      referencedRelation: "vault_publications"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"bibbi_proposals": {
                   Row: {
                     "conversation_id": string,"created_at": string,"decided_at": string | null,"error": string | null,"id": string,"kind": string,"payload": NonNullable<Json>,"result": Json | null,"status": string,"summary": string,"tool_call_id": string,"user_id": string,"vault_id": string | null
@@ -183,16 +209,62 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
-                },"inbox_items": {
+                },"fork_paper_baselines": {
                   Row: {
-                    "created_at": string,"duplicate_of_publication_id": string | null,"filed_publication_id": string | null,"id": string,"parsed_fields": NonNullable<Json>,"sort_order": number,"source_ref": string,"source_type": string,"status": string,"suggested_tag_ids": (string)[] | null,"suggested_vault_id": string | null,"updated_at": string,"user_id": string
+                    "fields": NonNullable<Json>,"tags": NonNullable<Json>,"updated_at": string,"vault_publication_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"duplicate_of_publication_id"?: string | null,"filed_publication_id"?: string | null,"id"?: string,"parsed_fields"?: NonNullable<Json>,"sort_order"?: number,"source_ref": string,"source_type": string,"status"?: string,"suggested_tag_ids"?: (string)[] | null,"suggested_vault_id"?: string | null,"updated_at"?: string,"user_id": string
+                    "fields": NonNullable<Json>,"tags"?: NonNullable<Json>,"updated_at"?: string,"vault_publication_id": string
                   }
                   Update: {
-                    "created_at"?: string,"duplicate_of_publication_id"?: string | null,"filed_publication_id"?: string | null,"id"?: string,"parsed_fields"?: NonNullable<Json>,"sort_order"?: number,"source_ref"?: string,"source_type"?: string,"status"?: string,"suggested_tag_ids"?: (string)[] | null,"suggested_vault_id"?: string | null,"updated_at"?: string,"user_id"?: string
+                    "fields"?: NonNullable<Json>,"tags"?: NonNullable<Json>,"updated_at"?: string,"vault_publication_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "fork_paper_baselines_vault_publication_id_fkey"
+      columns: ["vault_publication_id"]
+isOneToOne: true
+      referencedRelation: "readable_vault_publications"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "fork_paper_baselines_vault_publication_id_fkey"
+      columns: ["vault_publication_id"]
+isOneToOne: true
+      referencedRelation: "vault_publications"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"fork_sync_state": {
+                  Row: {
+                    "forked_vault_id": string,"state": NonNullable<Json>,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "forked_vault_id": string,"state"?: NonNullable<Json>,"updated_at"?: string
+                  }
+                  Update: {
+                    "forked_vault_id"?: string,"state"?: NonNullable<Json>,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "fork_sync_state_forked_vault_id_fkey"
+      columns: ["forked_vault_id"]
+isOneToOne: true
+      referencedRelation: "vaults"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"inbox_items": {
+                  Row: {
+                    "created_at": string,"duplicate_of_publication_id": string | null,"duplicate_of_vault_publication_id": string | null,"filed_publication_id": string | null,"filed_vault_publication_id": string | null,"id": string,"parsed_fields": NonNullable<Json>,"sort_order": number,"source_ref": string,"source_type": string,"status": string,"suggested_tag_ids": (string)[] | null,"suggested_vault_id": string | null,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"duplicate_of_publication_id"?: string | null,"duplicate_of_vault_publication_id"?: string | null,"filed_publication_id"?: string | null,"filed_vault_publication_id"?: string | null,"id"?: string,"parsed_fields"?: NonNullable<Json>,"sort_order"?: number,"source_ref": string,"source_type": string,"status"?: string,"suggested_tag_ids"?: (string)[] | null,"suggested_vault_id"?: string | null,"updated_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"duplicate_of_publication_id"?: string | null,"duplicate_of_vault_publication_id"?: string | null,"filed_publication_id"?: string | null,"filed_vault_publication_id"?: string | null,"id"?: string,"parsed_fields"?: NonNullable<Json>,"sort_order"?: number,"source_ref"?: string,"source_type"?: string,"status"?: string,"suggested_tag_ids"?: (string)[] | null,"suggested_vault_id"?: string | null,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -202,10 +274,34 @@ isOneToOne: false
       referencedRelation: "publications"
       referencedColumns: ["id"]
     },{
+      foreignKeyName: "inbox_items_duplicate_of_vault_publication_id_fkey"
+      columns: ["duplicate_of_vault_publication_id"]
+isOneToOne: false
+      referencedRelation: "readable_vault_publications"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "inbox_items_duplicate_of_vault_publication_id_fkey"
+      columns: ["duplicate_of_vault_publication_id"]
+isOneToOne: false
+      referencedRelation: "vault_publications"
+      referencedColumns: ["id"]
+    },{
       foreignKeyName: "inbox_items_filed_publication_id_fkey"
       columns: ["filed_publication_id"]
 isOneToOne: false
       referencedRelation: "publications"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "inbox_items_filed_vault_publication_id_fkey"
+      columns: ["filed_vault_publication_id"]
+isOneToOne: false
+      referencedRelation: "readable_vault_publications"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "inbox_items_filed_vault_publication_id_fkey"
+      columns: ["filed_vault_publication_id"]
+isOneToOne: false
+      referencedRelation: "vault_publications"
       referencedColumns: ["id"]
     },{
       foreignKeyName: "inbox_items_suggested_vault_id_fkey"
@@ -691,7 +787,34 @@ isOneToOne: false
                 }
           }
           Functions: {
-            "accept_inbox_item":
+            "_fork_copy_row":
+{ Args: { "p_canon": string,"p_fork_id": string }; Returns: string
+                           },
+"_fork_ensure_tag":
+{ Args: { "p_fork_id": string,"p_original_id": string,"p_path": string,"p_user_id": string }; Returns: string
+                           },
+"_fork_find_tag":
+{ Args: { "p_path": string,"p_vault_id": string }; Returns: string
+                           },
+"_fork_original_canons":
+{ Args: { "p_original_id": string }; Returns: Json
+                           },
+"_fork_original_row":
+{ Args: { "p_canon": string,"p_original_id": string }; Returns: string
+                           },
+"_fork_paper_fields":
+{ Args: { "p_vault_publication_id": string }; Returns: Json
+                           },
+"_fork_sync_fields":
+{ Args: Record<PropertyKey, never>; Returns: (string)[]
+                           },
+"_fork_tag_paths":
+{ Args: { "p_vault_publication_id": string }; Returns: Json
+                           },
+"_init_fork_baselines":
+{ Args: { "p_backfill": boolean,"p_fork_id": string }; Returns: undefined
+                           },
+"accept_inbox_item":
 { Args: { "p_inbox_item_id": string,"p_tag_ids": (string)[],"p_target_vault_id": string }; Returns: {
               "publication_id": string,"vault_publication_id": string
             }[]
@@ -699,6 +822,9 @@ isOneToOne: false
 { Args: { "p_inbox_item_id": string,"p_tag_ids": (string)[],"p_target_vault_id": string,"p_user_id": string }; Returns: {
               "publication_id": string,"vault_publication_id": string
             }[]
+                           },
+"apply_fork_sync":
+{ Args: { "p_decisions": Json,"p_final"?: boolean,"p_fork_vault_id": string }; Returns: Json
                            },
 "biblio_last_name":
 { Args: { "author": string }; Returns: string
@@ -797,6 +923,9 @@ isOneToOne: false
 "increment_vault_views":
 { Args: { "vault_uuid": string }; Returns: undefined
                            },
+"init_fork_baselines":
+{ Args: { "p_fork_vault_id": string }; Returns: undefined
+                           },
 "library_entries":
 { Args: { "p_with_paper"?: boolean }; Returns: {
               "copy_ids": (string)[],"entry_id": string,"is_library_record": boolean,"paper": Json,"tag_ids": (string)[],"vault_ids": (string)[]
@@ -826,6 +955,9 @@ isOneToOne: false
 "member_vault_ids":
 { Args: Record<PropertyKey, never>; Returns: (string)[]
                            },
+"merge_duplicate_papers":
+{ Args: { "p_plan": Json }; Returns: undefined
+                           },
 "normalize_topic":
 { Args: { "value": string }; Returns: string
                            },
@@ -837,6 +969,9 @@ isOneToOne: false
                            },
 "paper_filter_matches":
 { Args: { "paper": Json,"rule": Json,"tag_ids": (string)[],"vault_ids": (string)[] }; Returns: boolean
+                           },
+"paper_matches_patterns":
+{ Args: { "paper": Json,"patterns": (string)[] }; Returns: boolean
                            },
 "paper_search_matches":
 { Args: { "paper": Json,"query": string }; Returns: boolean
@@ -873,6 +1008,17 @@ isOneToOne: false
       } },
 "rollup_paper_patch":
 { Args: { "p_except_copy_id": string,"p_original_id": string,"p_patch": Json }; Returns: undefined
+                           },
+"search_patterns":
+{ Args: { "query": string }; Returns: (string)[]
+                           },
+"search_vault_paper_ids":
+{ Args: { "p_query": string,"p_vault_id": string }; Returns: {
+              "id": string,"matched": number
+            }[]
+                           },
+"search_words":
+{ Args: { "query": string }; Returns: (string)[]
                            },
 "shared_vault_ids":
 { Args: Record<PropertyKey, never>; Returns: (string)[]

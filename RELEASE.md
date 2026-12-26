@@ -14,9 +14,9 @@ In the npm package settings for `@refhub/cli`, add a Trusted Publisher for this 
 
 ## API drift check
 
-The CLI declares the API versions it supports in `package.json` (`refhub.api`) and pins the API's route list in `api-routes.json`. `tests/route-drift.test.ts` (part of `npm test`, so CI) checks that every route `src/client.ts` calls is on the pinned list, isn't deprecated, and that the pinned API version is in the declared range. The daily `API drift` workflow runs `node scripts/route-drift.mjs --live` against the live API and opens an issue titled "API drift: routes the CLI uses changed" (or comments on the open one) when it finds drift. If the live list can't be fetched, the run fails without an issue.
+The CLI declares the API versions it supports in `package.json` (`refhub.api`) and pins the API's OpenAPI description in `api-openapi.json`. `tests/route-drift.test.ts` (part of `npm test`, so CI) calls every client method with the sample arguments in `scripts/api-calls.mjs` against a fake fetch, and checks every request against the pinned description: the route is there and not deprecated, the body has only fields the route takes, of the right type, query params are declared, path ids match, and the API version is in the declared range. It also fails when a client method has no sample call. The daily `API drift` workflow runs `node scripts/route-drift.mjs --live` against the live API and opens an issue titled "API drift: requests the CLI sends changed" (or comments on the open one). If the description can't be fetched, the run fails without an issue.
 
-After changing the client for an API change, or when the API adds routes you start using, re-pin with `npm run routes:pin`. When the API moves to a new major version, update `refhub.api` too. Routes are read from `this.req` / `this.reqText` calls and direct `fetch`es to `this.baseUrl`. A path part typed as a union of names (`kind: 'a' | 'b'`) is checked once per name.
+When you add a client method, add its sample call to `scripts/api-calls.mjs` (with the fullest body it can send). After changing the client for an API change, or when you start using a new route, re-pin with `npm run routes:pin`. When the API moves to a new major version, update `refhub.api` too.
 
 ## Publishing a release
 

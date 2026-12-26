@@ -6,6 +6,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.5.0 was not tracked in this file.
 
+## [3.0.5] - 2026-12-26
+
+### Fixed
+- Docs: `RELEASE.md` describes the drift check as it is since 3.0.4 (`api-openapi.json`, sample calls in `scripts/api-calls.mjs`, adding one for each new client method); `AGENTS.md`'s search example used `--query`, which doesn't exist: it's `--q`.
+
 ## [3.0.4] - 2026-12-26
 
 ### Changed

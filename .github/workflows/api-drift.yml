@@ -1,6 +1,8 @@
-# Daily: are the routes the CLI calls still on the live API's route list (GET /api/v1/routes), not
-# deprecated, at a version the CLI supports? On drift, opens an issue, or comments on the open one
-# (refhub-io/refhub.io#445). If the list can't be fetched, the job fails without an issue.
+# Daily: does every request the CLI sends still match the live API's OpenAPI description
+# (GET /api/v1/openapi.json): routes there and not deprecated, body fields and query params the routes
+# take, at a version the CLI supports? On drift, opens an issue, or comments on the open one
+# (refhub-io/refhub.io#445, refhub-io/.netlify#101). If the description can't be fetched, the job
+# fails without an issue.
 name: API drift
 
 on:
@@ -22,7 +24,11 @@ jobs:
         with:
           node-version: 20
 
-      - name: Check the CLI's routes against the live API
+      # The check calls the built client (dist/) and validates with Ajv: npm ci installs and builds.
+      - name: Install
+        run: npm ci
+
+      - name: Check the CLI's requests against the live API
         id: drift
         run: |
           set +e
@@ -37,10 +43,10 @@ jobs:
         if: steps.drift.outputs.code == '1'
         env:
           GH_TOKEN: ${{ github.token }}
-          TITLE: 'API drift: routes the CLI uses changed'
+          TITLE: 'API drift: requests the CLI sends changed'
         run: |
           {
-            echo "The daily check found routes the CLI calls that changed on the live API ($(date -u +%F))."
+            echo "The daily check found requests the CLI sends that no longer match the live API ($(date -u +%F))."
             echo
             echo '```'
             cat drift.txt

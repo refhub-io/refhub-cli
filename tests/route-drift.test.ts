@@ -1,96 +1,72 @@
-// The API drift check (refhub-io/refhub.io#445): every route the CLI calls is on the API's route list
-// (GET /api/v1/routes), pinned in api-routes.json; scripts/route-drift.mjs --live runs the same check
-// daily against the live API.
+// The API drift check reads the API's OpenAPI description (refhub-io/.netlify#101): every request the
+// CLI's client sends — route, body fields, query params, path ids — must match it.
+import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { describe, expect, it } from 'vitest';
-// @ts-expect-error: a plain .mjs script, no types
-import { checkRoutes, extractClientRoutes, normalizePath, satisfies } from '../scripts/route-drift.mjs';
+import { RefHubClient } from '../src/client.js';
+import { CALLS } from '../scripts/api-calls.mjs';
+import { checkCalls, normalizePath, recordCalls, satisfies } from '../scripts/route-drift.mjs';
 
-const read = (file: string) => readFileSync(new URL(`../${file}`, import.meta.url), 'utf8');
-type Entry = { method: string; path: string; auth: string[]; scope: string | null; deprecated: null | { since: string; removal: string; replacement?: string } };
-const entry = (method: string, path: string, deprecated: Entry['deprecated'] = null): Entry => ({ method, path, auth: ['api_key'], scope: 'vaults:read', deprecated });
-const list = (routes: Entry[], api_version = '3.7.0') => ({ api_version, routes });
+const pinned = JSON.parse(readFileSync(new URL('../api-openapi.json', import.meta.url), 'utf8'));
+const RANGE = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).refhub.api;
+const V = '11111111-1111-4111-8111-111111111111';
 
-describe('extractClientRoutes', () => {
-  it('reads req and reqText calls, template or plain paths, across lines', () => {
-    const source = `
-      return this.req<ApiResponse<Vault[]>>('GET', '/vaults');
-      return this.req<ApiResponse<{ a: string; b: string }>>(
-        'POST', path\`/inbox/\${itemId}/accept\`, { vault_id: vaultId });
-      return this.reqText('GET', path\`/vaults/\${vaultId}/export?format=\${format}\`);
-      return this.req<ApiResponse<Item[]>>('GET', path\`/vaults/\${vaultId}/items\${query(qs)}\`);
-    `;
-    expect(extractClientRoutes(source)).toEqual([
-      { method: 'GET', path: '/vaults' },
-      { method: 'POST', path: '/inbox/:/accept' },
-      { method: 'GET', path: '/vaults/:/export' },
-      { method: 'GET', path: '/vaults/:/items' },
-    ]);
-  });
+/** A one-route OpenAPI document. */
+function doc(path: string, method: string, operation: Record<string, unknown>, version = '3.20.1') {
+  return { openapi: '3.1.0', info: { version }, paths: { [path]: { [method]: operation } }, components: { schemas: {} } };
+}
+const tagCreate = {
+  parameters: [{ name: 'vaultId', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } }],
+  requestBody: { content: { 'application/json': { schema: { type: 'object', properties: { name: { type: 'string' }, color: { type: ['string', 'null'] } }, required: ['name'], additionalProperties: false } } } },
+};
+const call = (method: string, path: string, body?: unknown) => ({ name: 'test', method, url: `https://api.example/api/v1${path}`, body });
 
-  it('expands a path part typed as a union of names into one route per name', () => {
-    const source = `
-  list(kind: 'related' | 'cited-by', paperId: string) {
-    return this.req<ApiResponse<Paper[]>>(
-      'POST',
-      path\`/semantic-scholar/\${kind}\`,
-      { paper_id: paperId },
-    );
-  }`;
-    expect(extractClientRoutes(source)).toEqual([
-      { method: 'POST', path: '/semantic-scholar/related' },
-      { method: 'POST', path: '/semantic-scholar/cited-by' },
-    ]);
-  });
-
-  it('reads a direct fetch to the API, GET unless it says otherwise', () => {
-    const source = "const res = await fetch(`${this.baseUrl}${path`/vaults/${vaultId}/items/${itemId}/pdf/content`}`, {\n headers: {} });";
-    expect(extractClientRoutes(source)).toEqual([{ method: 'GET', path: '/vaults/:/items/:/pdf/content' }]);
-  });
-});
-
-describe('normalizePath', () => {
-  it('compares parameters by position, not name, and drops /api/v1 and the query', () => {
-    expect(normalizePath('/vaults/:vaultId/items')).toBe(normalizePath('/vaults/:id/items'));
-    expect(normalizePath('/api/v1/vaults/:vaultId/changes?since=x')).toBe('/vaults/:/changes');
-  });
-});
-
-describe('satisfies', () => {
-  it('checks a >=x.y.z <N range', () => {
-    expect(satisfies('3.7.0', '>=3.7.0 <4')).toBe(true);
-    expect(satisfies('3.12.1', '>=3.7.0 <4')).toBe(true);
-    expect(satisfies('3.6.9', '>=3.7.0 <4')).toBe(false);
+describe('normalizePath and satisfies', () => {
+  it('compare parameters by position and check a >=x.y.z <N range', () => {
+    expect(normalizePath('/api/v1/vaults/{vaultId}/tags/:tagId?x=1')).toBe('/vaults/:/tags/:');
+    expect(satisfies('3.20.1', '>=3.7.0 <4')).toBe(true);
     expect(satisfies('4.0.0', '>=3.7.0 <4')).toBe(false);
   });
 });
 
-describe('checkRoutes', () => {
-  const used = [{ method: 'GET', path: '/vaults/:' }, { method: 'POST', path: '/vaults/:/items' }];
-
-  it('passes when every used route is listed, ignoring the ones it does not use', () => {
-    expect(checkRoutes(used, list([entry('GET', '/vaults/:vaultId'), entry('POST', '/vaults/:vaultId/items'), entry('GET', '/other')]), '>=3.7.0 <4')).toEqual([]);
+describe('checkCalls', () => {
+  it('passes a request that matches its route', () => {
+    expect(checkCalls([call('POST', `/vaults/${V}/tags`, { name: 'x', color: null })], doc('/vaults/{vaultId}/tags', 'post', tagCreate), RANGE)).toEqual([]);
   });
-
-  it('reports a used route the API no longer has', () => {
-    expect(checkRoutes(used, list([entry('GET', '/vaults/:vaultId')]), '>=3.7.0 <4')).toEqual(['missing: POST /vaults/:/items']);
+  it('reports a route the API no longer has', () => {
+    expect(checkCalls([call('DELETE', `/vaults/${V}/tags`)], doc('/vaults/{vaultId}/tags', 'post', tagCreate), RANGE)).toEqual([`missing: DELETE /vaults/:/tags (test)`]);
   });
-
-  it('reports a used route marked deprecated, with its removal and replacement', () => {
-    const problems = checkRoutes(used, list([entry('GET', '/vaults/:vaultId'), entry('POST', '/vaults/:vaultId/items', { since: '3.8.0', removal: '4.0.0', replacement: 'POST /vaults/:vaultId/papers' })]), '>=3.7.0 <4');
-    expect(problems).toEqual(['deprecated: POST /vaults/:/items (since 3.8.0, removal 4.0.0, use POST /vaults/:vaultId/papers)']);
+  it('reports a deprecated route, with its removal and replacement', () => {
+    const op = { ...tagCreate, deprecated: true, 'x-refhub-deprecation': { since: '3.1.0', removal: '4.0.0', replacement: 'POST /tags' } };
+    expect(checkCalls([call('POST', `/vaults/${V}/tags`, { name: 'x' })], doc('/vaults/{vaultId}/tags', 'post', op), RANGE)[0]).toBe('deprecated: POST /vaults/:/tags (since 3.1.0, removal 4.0.0, use POST /tags) (test)');
   });
-
+  it('reports a body field the route does not take, and a wrong type', () => {
+    const problems = checkCalls([call('POST', `/vaults/${V}/tags`, { name: 5, colour: 'red' })], doc('/vaults/{vaultId}/tags', 'post', tagCreate), RANGE);
+    expect(problems).toEqual(expect.arrayContaining([expect.stringMatching(/POST \/vaults\/:\/tags \(test\): body\.colour is not a field this route takes/), expect.stringMatching(/body\.name must be string/)]));
+  });
+  it('reports a query param the route does not declare, and a bad value', () => {
+    const list = { parameters: [{ name: 'vaultId', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } }, { name: 'per_page', in: 'query', schema: { type: 'integer', minimum: 1 } }] };
+    const problems = checkCalls([call('GET', `/vaults/${V}/items?limit=5&per_page=abc`)], doc('/vaults/{vaultId}/items', 'get', list), RANGE);
+    expect(problems).toEqual(expect.arrayContaining([expect.stringMatching(/query\.limit is not a parameter of this route/), expect.stringMatching(/query\.per_page must be integer/)]));
+  });
+  it('reports a path id that does not match', () => {
+    expect(checkCalls([call('POST', '/vaults/not-a-uuid/tags', { name: 'x' })], doc('/vaults/{vaultId}/tags', 'post', tagCreate), RANGE)[0]).toMatch(/path\.vaultId must match format "uuid"/);
+  });
   it('reports an API version outside the declared range', () => {
-    expect(checkRoutes([], list([], '4.0.0'), '>=3.7.0 <4')).toEqual(['api_version 4.0.0 is outside >=3.7.0 <4']);
+    expect(checkCalls([], doc('/x', 'get', {}, '4.0.0'), RANGE)).toEqual([`api version 4.0.0 is outside ${RANGE}`]);
   });
 });
 
-describe('the CLI against the pinned route list', () => {
-  it('uses only routes the API lists, at a version it supports', () => {
-    const pkg = JSON.parse(read('package.json'));
-    const used = extractClientRoutes(read('src/client.ts'));
-    expect(used.length).toBeGreaterThan(40);
-    expect(checkRoutes(used, JSON.parse(read('api-routes.json')), pkg.refhub.api)).toEqual([]);
+describe('the sample calls', () => {
+  it('cover every method of the client', () => {
+    const methods = Object.getOwnPropertyNames(RefHubClient.prototype).filter((name) => !['constructor', 'req', 'reqText'].includes(name));
+    expect(methods.filter((name) => !(name in CALLS))).toEqual([]);
+  });
+});
+
+describe('the CLI against the pinned OpenAPI description', () => {
+  it('sends only requests the API takes, at a version it supports', async () => {
+    const calls = await recordCalls(RefHubClient, CALLS);
+    expect(calls.length).toBeGreaterThan(55);
+    expect(checkCalls(calls, pinned, RANGE)).toEqual([]);
   });
 });

@@ -1,6 +1,6 @@
 {
   "name": "@refhub/cli",
-  "version": "3.0.3",
+  "version": "3.0.4",
   "description": "refhub CLI execution layer for agent skills",
   "type": "module",
   "repository": {
@@ -42,6 +42,8 @@
   },
   "devDependencies": {
     "@types/node": "^20.0.0",
+    "ajv": "^8.20.0",
+    "ajv-formats": "^3.0.1",
     "tsx": "^4.7.0",
     "typescript": "^5.4.0",
     "vitest": "^4.1.12"

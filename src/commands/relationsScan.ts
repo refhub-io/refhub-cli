@@ -9,6 +9,7 @@
 import type { Command } from 'commander';
 import { RefHubClient, UsageError, action } from '../client.js';
 import type { Item, Relation, SemanticScholarPaper } from '../types.js';
+import { parsePositiveInt } from '../options.js';
 
 function normalizeDoi(doi: string): string {
   return doi.trim().toLowerCase().replace(/^https?:\/\/(dx\.)?doi\.org\//, '');
@@ -117,7 +118,7 @@ export function registerRelationsScan(relations: Command): void {
     .requiredOption('--vault <id>')
     .option('--item <itemId>', 'scan a single item instead of the whole vault')
     .option('--dry-run', 'show what would be created without writing')
-    .option('--limit <n>', 'references/citations fetched per item from Semantic Scholar, 1-25', (v) => parseInt(v, 10))
+    .option('--limit <n>', 'references/citations fetched per item from Semantic Scholar, 1-25', parsePositiveInt)
     .action(action(async ({ opts, g, getClient }) => {
       const client = getClient();
       const dryRun = opts.dryRun ?? false;

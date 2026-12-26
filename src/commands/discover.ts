@@ -4,6 +4,7 @@ import { readFileSync } from 'fs';
 import { RefHubClient, UsageError, action } from '../client.js';
 import { format } from '../format.js';
 import type { SemanticScholarPaper } from '../types.js';
+import { parsePositiveInt } from '../options.js';
 
 function authorsToStrings(paper: SemanticScholarPaper): string[] {
   return (paper.authors ?? []).map((a) => a.name).filter((name): name is string => Boolean(name));
@@ -74,7 +75,7 @@ function addPaperListCommand(discover: Command, name: 'recommendations' | 'relat
     .command(name)
     .description(description)
     .requiredOption('--paper <paperId>', 'Semantic Scholar paper id, DOI:<doi>, or other supported paper identifier')
-    .option('--limit <n>', 'result limit, 1-25', (v) => parseInt(v, 10))
+    .option('--limit <n>', 'result limit, 1-25', parsePositiveInt)
     .action(action(async ({ opts, g, getClient }) => {
       const client = getClient();
       await handleDiscoverList(client, name, opts.paper, opts.limit, g.table ?? false);
@@ -88,7 +89,7 @@ export function registerDiscover(program: Command): void {
     .command('search')
     .description('Search Semantic Scholar by keyword/topic')
     .requiredOption('--query <query>', 'keyword/topic query')
-    .option('--limit <n>', 'result limit, 1-25', (v) => parseInt(v, 10))
+    .option('--limit <n>', 'result limit, 1-25', parsePositiveInt)
     .action(action(async ({ opts, g, getClient }) => {
       const client = getClient();
       await handleDiscoverSearch(client, opts.query, opts.limit, g.table ?? false);

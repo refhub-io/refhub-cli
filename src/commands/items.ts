@@ -3,6 +3,7 @@ import { readFileSync } from 'fs';
 import { InvalidArgumentError, type Command } from 'commander';
 import { RefHubClient, UsageError, action } from '../client.js';
 import { format } from '../format.js';
+import { parsePositiveInt } from '../options.js';
 
 function usageError(code: string, message: string): never {
   throw new UsageError(code, message);
@@ -216,8 +217,8 @@ export function registerItems(program: Command): void {
     .command('list')
     .description('List items in a vault')
     .requiredOption('--vault <id>')
-    .option('--page <n>', 'page number', (v) => parseInt(v, 10))
-    .option('--limit <n>', 'results per page', (v) => parseInt(v, 10))
+    .option('--page <n>', 'page number', parsePositiveInt)
+    .option('--limit <n>', 'results per page', parsePositiveInt)
     .action(action(async ({ opts, g, getClient }) => {
       const client = getClient();
       await handleItemsList(client, opts.vault, { page: opts.page, limit: opts.limit }, g.table ?? false);
@@ -322,14 +323,14 @@ export function registerItems(program: Command): void {
     .requiredOption('--vault <id>')
     .option('--q <query>', 'full-text search')
     .option('--author <author>')
-    .option('--year <year>', '', (v) => parseInt(v, 10))
+    .option('--year <year>', '', parseYearOption)
     .option('--doi <doi>')
     .option('--tag <tagId>')
-    .option('--page <n>', '', (v) => parseInt(v, 10))
-    .option('--limit <n>', '', (v) => parseInt(v, 10))
+    .option('--page <n>', '', parsePositiveInt)
+    .option('--limit <n>', '', parsePositiveInt)
     .action(action(async ({ opts, g, getClient }) => {
       const client = getClient();
-      await handleItemSearch(client, opts.vault, { q: opts.q, author: opts.author, year: opts.year, doi: opts.doi, tag: opts.tag, page: opts.page, limit: opts.limit }, g.table ?? false);
+      await handleItemSearch(client, opts.vault, { q: opts.q, author: opts.author, year: opts.year === '' ? undefined : opts.year, doi: opts.doi, tag: opts.tag, page: opts.page, limit: opts.limit }, g.table ?? false);
     }));
 
   items

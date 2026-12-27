@@ -15,7 +15,7 @@ project uses [Semantic Versioning](https://semver.org/). History prior to
   - New client method `searchLibrary`.
 
 ### Changed
-- `refhub.api` is now `>=3.21.0 <4`, since `items search` uses a route added in 3.21.0. `api-openapi.json` re-pinned from API 3.21.0.
+- `refhub.api` is now `>=3.21.0 <4`, since `items search` uses a route added in 3.21.0. `api-openapi.json` re-pinned from API 3.21.0, and `src/generated/database.ts` synced with refhub.io (the library functions take a vault scope).
 - `items search --help`: `--q` says "newest first" instead of "best first". Since API 3.21.0 the vault search matches every word and lists newest first, as the web app's vault view does.
 
 ## [3.0.5] - 2026-12-26

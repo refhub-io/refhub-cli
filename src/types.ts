@@ -33,6 +33,24 @@ export type Item = Pick<Row<'vault_publications'>,
   drive_pdf_url?: string | null;
 };
 
+/** One paper from GET /search (all papers the key can read): its fields, the vaults holding a copy, and each copy's id. */
+export type LibraryEntry = Pick<Row<'publications'>, 'id' | 'created_at' | 'updated_at' | PaperColumns> & {
+  is_library_record: boolean;
+  vaults: { id: string; name: string }[];
+  copies: { id: string; vault_id: string }[];
+  tag_ids: string[];
+  relation_count: number;
+};
+
+/** GET /search's meta: the total, the next page's cursor, and which vaults a limited key searched. */
+export interface LibrarySearchMeta {
+  request_id?: string;
+  total: number;
+  per_page: number;
+  next_cursor: string | null;
+  scope: { vaults: 'all' } | { vault_ids: string[]; note: string };
+}
+
 /** SECTION_SELECT. */
 export type Section = Pick<Row<'vault_sections'>, 'id' | 'vault_id' | 'name' | 'description' | 'position' | 'created_at' | 'updated_at'>;
 

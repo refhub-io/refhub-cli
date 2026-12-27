@@ -23,7 +23,8 @@ Prefer the installed CLI when available:
 ```sh
 refhub --help
 refhub vaults list
-refhub items search --vault <vaultId> --q <text>
+refhub items search --q <text>                    # all your papers
+refhub items search --vault <vaultId> --q <text>  # one vault
 refhub export --vault <vaultId> --format json
 ```
 

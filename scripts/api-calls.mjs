@@ -34,6 +34,7 @@ export const CALLS = {
   upsertItems: [[V, [{ title: 'T', doi: DOI, authors: ['A'], year: 2020, journal: 'J', url: 'https://x', abstract: 'a', pdf_url: 'https://x.pdf', publication_type: 'article' }], 'idem-key']],
   previewImport: [[V, [{ title: 'T', doi: DOI }]]],
   searchItems: [[V, { q: 'attention', author: 'smith', year: 2020, doi: DOI, tag_id: T, page: 1, limit: 20 }]],
+  searchLibrary: [[{ q: 'attention', author: 'smith', year: 2020, doi: DOI, tag_id: T, limit: 20, cursor: 'eyJrIjoiMSIsImlkIjoiMiJ9' }], [{}]],
   getStats: [[V]],
   getChanges: [[V, '2026-01-01T00:00:00Z']],
   listTags: [[V]],

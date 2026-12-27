@@ -3,7 +3,7 @@ import type {
   ApiResponse, Vault, VaultDetail, Share,
   Item, UpsertResult, PreviewResult,
   Tag, Relation, BibTeXImportResult, AuditEntry, VaultStats, RelationType,
-  SemanticScholarPaper, SemanticScholarDoiMetadata, Section, InboxItem,
+  SemanticScholarPaper, SemanticScholarDoiMetadata, Section, InboxItem, LibraryEntry, LibrarySearchMeta,
 } from './types.js';
 
 export class RefHubError extends Error {
@@ -198,6 +198,20 @@ export class RefHubClient {
     if (params.limit !== undefined) q.set('per_page', String(params.limit));
     const qs = q.toString() ? `?${q}` : '';
     return this.req<ApiResponse<Item[]>>('GET', path`/vaults/${vaultId}/search${query(qs)}`);
+  }
+
+  /** Every paper the key can read (a vault-limited key: only its vaults), a page at a time by cursor. */
+  searchLibrary(params: { q?: string; author?: string; year?: number; doi?: string; tag_id?: string; limit?: number; cursor?: string }) {
+    const q = new URLSearchParams();
+    if (params.q) q.set('q', params.q);
+    if (params.author) q.set('author', params.author);
+    if (params.year !== undefined) q.set('year', String(params.year));
+    if (params.doi) q.set('doi', params.doi);
+    if (params.tag_id) q.set('tag', params.tag_id);
+    if (params.limit !== undefined) q.set('per_page', String(params.limit));
+    if (params.cursor) q.set('cursor', params.cursor);
+    const qs = q.toString() ? `?${q}` : '';
+    return this.req<ApiResponse<LibraryEntry[]> & { meta: LibrarySearchMeta }>('GET', path`/search${query(qs)}`);
   }
 
   getStats(vaultId: string) {

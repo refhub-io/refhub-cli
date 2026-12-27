@@ -11,7 +11,7 @@ const RANGE = JSON.parse(readFileSync(new URL('../package.json', import.meta.url
 const V = '11111111-1111-4111-8111-111111111111';
 
 /** A one-route OpenAPI document. */
-function doc(path: string, method: string, operation: Record<string, unknown>, version = '3.21.0') {
+function doc(path: string, method: string, operation: Record<string, unknown>, version = '3.22.0') {
   return { openapi: '3.1.0', info: { version }, paths: { [path]: { [method]: operation } }, components: { schemas: {} } };
 }
 const tagCreate = {

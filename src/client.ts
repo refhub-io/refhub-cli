@@ -4,6 +4,7 @@ import type {
   Item, UpsertResult, PreviewResult,
   Tag, Relation, BibTeXImportResult, AuditEntry, VaultStats, RelationType,
   SemanticScholarPaper, SemanticScholarDoiMetadata, Section, InboxItem, LibraryEntry, LibrarySearchMeta,
+  TagApplyResult, SectionArrangement, SectionArrangeResult,
 } from './types.js';
 
 export class RefHubError extends Error {
@@ -261,6 +262,11 @@ export class RefHubClient {
     return this.req<ApiResponse<{ item_id: string; tag_ids: string[] }>>('POST', path`/vaults/${vaultId}/tags/detach`, { item_id: itemId, tag_ids: tagIds });
   }
 
+  /** Add and remove tags on up to 50 papers in one go, all or nothing (API 3.22.0+). Names a vault lacks are created. */
+  applyTags(vaultId: string, body: { item_ids: string[]; add?: string[]; add_names?: string[]; remove?: string[] }) {
+    return this.req<ApiResponse<TagApplyResult>>('POST', path`/vaults/${vaultId}/tags/apply`, body);
+  }
+
   // ── Sections ─────────────────────────────────────────────────────────────────
 
   listSections(vaultId: string) {
@@ -273,6 +279,11 @@ export class RefHubClient {
 
   updateSection(vaultId: string, sectionId: string, body: { name?: string; description?: string; position?: number }) {
     return this.req<ApiResponse<Section>>('PATCH', path`/vaults/${vaultId}/sections/${sectionId}`, body);
+  }
+
+  /** The owner's sections in one go: make, rename, order, fill and remove, all or nothing (API 3.22.0+). */
+  arrangeSections(vaultId: string, body: SectionArrangement) {
+    return this.req<ApiResponse<SectionArrangeResult>>('POST', path`/vaults/${vaultId}/sections/arrange`, body);
   }
 
   deleteSection(vaultId: string, sectionId: string) {

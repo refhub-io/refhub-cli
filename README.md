@@ -97,7 +97,7 @@ refhub items update --vault <id> <itemId> [--title] [--author ... | --authors] [
 refhub items delete --vault <id> <itemId> --confirm
 refhub items upsert --vault <id> --file <items.json> [--idempotency-key]
 refhub items preview --vault <id> --file <items.json>
-refhub items search --vault <id> --q <query> [--author] [--year] [--doi] [--tag] [--page] [--limit]
+refhub items search [--vault <id>] --q <query> [--author] [--year] [--doi] [--tag] [--limit] [--page (with --vault) | --cursor (without)]
 refhub items stats --vault <id>
 refhub items changes --vault <id> --since <ISO>
 ```
@@ -107,6 +107,8 @@ refhub items changes --vault <id> --since <ISO>
 `--pdf-url` sets the frontend's `publisher_pdf` field (a link to a publisher-hosted PDF). it is distinct from the frontend's `drive_pdf` field (the Google Drive-hosted copy created by `refhub pdf upload`, see below) — the Drive copy is readable back afterward too, as `drive_pdf_url` on item reads (see the `pdf` command below).
 
 authors: repeat `--author` once per author (commas are kept, so `--author "Smith, John"` is one author), or pass them all to `--authors` separated by `;`. Without a `;`, `--authors` still splits on commas, as before, and prints a hint.
+
+search: without `--vault`, `items search` searches every paper you can read (your library, your vaults and vaults shared with you; `GET /api/v1/search`). Each paper lists the vaults it is in (`vaults`, `copies`). Pages come by cursor: pass the answer's `meta.next_cursor` to `--cursor` (in `--table` mode it is printed to stderr). A key limited to some vaults searches only those, and `meta.scope` lists them. With `--vault`, it searches that vault and pages with `--page`. Both match every word of `--q` and list newest first, as the web app does.
 
 empty values: on `items update`, an empty value clears that field (`--doi ""`, `--year ""`, `--authors ""`, `--tags ""` and so on); `--title` can't be empty. On `items add`, an empty optional value is simply left out.
 

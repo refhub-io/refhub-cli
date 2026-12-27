@@ -173,22 +173,35 @@ export async function handleItemPreview(
   format(result, tableMode);
 }
 
+/**
+ * items search: in one vault with --vault (paged by --page), or across every paper the key can
+ * read without it (GET /search, paged by --cursor; a vault-limited key searches only its vaults).
+ */
 export async function handleItemSearch(
   client: RefHubClient,
-  vaultId: string,
-  opts: { q?: string; author?: string; year?: number; doi?: string; tag?: string; page?: number; limit?: number },
+  vaultId: string | undefined,
+  opts: { q?: string; author?: string; year?: number; doi?: string; tag?: string; page?: number; limit?: number; cursor?: string },
   tableMode: boolean,
 ): Promise<void> {
-  const result = await client.searchItems(vaultId, {
-    q: opts.q,
-    author: opts.author,
-    year: opts.year,
-    doi: opts.doi,
-    tag_id: opts.tag,
-    page: opts.page,
-    limit: opts.limit,
-  });
-  format(result, tableMode, ['id', 'title', 'authors', 'year', 'doi']);
+  if (vaultId && opts.cursor) usageError('invalid_options', '--cursor pages the search of all papers; with --vault, use --page.');
+  if (!vaultId && opts.page !== undefined) usageError('invalid_options', '--page pages a vault search; without --vault, use --cursor (meta.next_cursor).');
+  const filters = { q: opts.q, author: opts.author, year: opts.year, doi: opts.doi, tag_id: opts.tag, limit: opts.limit };
+  if (vaultId) {
+    const result = await client.searchItems(vaultId, { ...filters, page: opts.page });
+    format(result, tableMode, ['id', 'title', 'authors', 'year', 'doi']);
+    return;
+  }
+  const result = await client.searchLibrary({ ...filters, cursor: opts.cursor });
+  if (!tableMode) {
+    format(result, false);
+    return;
+  }
+  const rows = result.data.map((paper) => ({ ...paper, vaults: paper.vaults.map((vault) => vault.name).join(', ') }));
+  format({ ...result, data: rows }, true, ['id', 'title', 'year', 'doi', 'vaults']);
+  const next = result.meta?.next_cursor;
+  if (next) {
+    process.stderr.write(JSON.stringify({ hint: 'more_results', next_cursor: next, message: `More papers: add --cursor ${next}` }) + '\n');
+  }
 }
 
 export async function handleItemStats(
@@ -319,18 +332,19 @@ export function registerItems(program: Command): void {
 
   items
     .command('search')
-    .description('Search items in a vault')
-    .requiredOption('--vault <id>')
-    .option('--q <query>', 'words to find: papers with every word in title, abstract, venue, authors or keywords (parts of words match), best first')
+    .description('Search papers: in one vault with --vault, or without it every paper the key can read (a vault-limited key: only its vaults)')
+    .option('--vault <id>', 'search only this vault; leave out to search all your papers')
+    .option('--q <query>', 'words to find: papers with every word in title, abstract, venue, authors or keywords (parts of words match), newest first')
     .option('--author <author>', "part of an author's name, any case or word order (\"smith\" or \"john smith\" finds \"Smith, John\")")
     .option('--year <year>', 'publication year', parseYearOption)
     .option('--doi <doi>', 'a DOI; case and a doi.org or doi: prefix are ignored')
     .option('--tag <tagId>', 'papers with this tag')
-    .option('--page <n>', 'page number', parsePositiveInt)
+    .option('--page <n>', 'page number (with --vault)', parsePositiveInt)
+    .option('--cursor <cursor>', "next page of a search without --vault: the answer's meta.next_cursor")
     .option('--limit <n>', 'results per page (max 100)', parsePositiveInt)
     .action(action(async ({ opts, g, getClient }) => {
       const client = getClient();
-      await handleItemSearch(client, opts.vault, { q: opts.q, author: opts.author, year: opts.year === '' ? undefined : opts.year, doi: opts.doi, tag: opts.tag, page: opts.page, limit: opts.limit }, g.table ?? false);
+      await handleItemSearch(client, opts.vault, { q: opts.q, author: opts.author, year: opts.year === '' ? undefined : opts.year, doi: opts.doi, tag: opts.tag, page: opts.page, limit: opts.limit, cursor: opts.cursor }, g.table ?? false);
     }));
 
   items

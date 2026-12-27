@@ -123,9 +123,12 @@ refhub sections list --vault <id>
 refhub sections create --vault <id> --name <n> [--description] [--position]
 refhub sections update --vault <id> <sectionId> [--name] [--description] [--position]
 refhub sections delete --vault <id> <sectionId>
+refhub sections arrange --vault <id> --file <arrangement.json>
 ```
 
 deleting a section unfiles its items (`section_id` is cleared) rather than deleting them.
+
+`sections arrange` does it all in one go, all or nothing (API 3.22.0+): the file is `{ "sections": [{ "section_id"?, "name", "description"?, "item_ids"? }], "remove_section_ids"?: [...] }`. Sections are listed in their new order; one without `section_id` is created. With `item_ids`, those items are filed there in that order and the section's other items leave it; without, its items stay. Sections not listed keep their order after these. With sections to remove, `sections` can be left out.
 
 ### tags
 
@@ -136,7 +139,10 @@ refhub tags update --vault <id> <tagId> [--name] [--color] [--parent]
 refhub tags delete --vault <id> <tagId>
 refhub tags attach --vault <id> --item <itemId> --tags <id,id>
 refhub tags detach --vault <id> --item <itemId> --tags <id,id>
+refhub tags apply --vault <id> --items <id,id> [--add <id,id>] [--add-name <name> ...] [--remove <id,id>]
 ```
+
+`tags apply` tags up to 50 items in one go, all or nothing (API 3.22.0+). `--add-name` matches the vault's tag in any case; a name the vault lacks is created. It answers with what changed (`links_added`, `links_removed`, `created`).
 
 ### relations
 

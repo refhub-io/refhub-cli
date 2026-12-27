@@ -1,6 +1,7 @@
 // src/commands/sections.ts
 import type { Command } from 'commander';
-import { RefHubClient, action } from '../client.js';
+import { readFileSync } from 'fs';
+import { RefHubClient, UsageError, action } from '../client.js';
 import { format } from '../format.js';
 import { parseWholeNumber } from '../options.js';
 
@@ -40,6 +41,22 @@ export async function handleSectionUpdate(
 export async function handleSectionDelete(client: RefHubClient, vaultId: string, sectionId: string): Promise<void> {
   const result = await client.deleteSection(vaultId, sectionId);
   format(result, false);
+}
+
+/**
+ * sections arrange: the owner's sections in one go, from a JSON file
+ * { sections?: [{ section_id?, name, description?, item_ids? }], remove_section_ids?: [...] } (API 3.22.0+).
+ */
+export async function handleSectionsArrange(client: RefHubClient, vaultId: string, filePath: string, tableMode: boolean): Promise<void> {
+  const parsed = JSON.parse(readFileSync(filePath, 'utf8')) as unknown;
+  const arrangement = parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed as Record<string, unknown> : null;
+  const sectionsOk = arrangement && (arrangement.sections === undefined || Array.isArray(arrangement.sections));
+  const removeOk = arrangement && (arrangement.remove_section_ids === undefined || Array.isArray(arrangement.remove_section_ids));
+  if (!arrangement || !sectionsOk || !removeOk || (arrangement.sections === undefined && arrangement.remove_section_ids === undefined)) {
+    throw new UsageError('invalid_file', 'The file must be a JSON object with "sections" (a list) and/or "remove_section_ids" (a list).');
+  }
+  const result = await client.arrangeSections(vaultId, arrangement as never);
+  format(result, tableMode);
 }
 
 export function registerSections(program: Command): void {
@@ -87,5 +104,15 @@ export function registerSections(program: Command): void {
     .action(action(async ({ args: [sectionId], opts, g, getClient }) => {
       const client = getClient();
       await handleSectionDelete(client, opts.vault, sectionId);
+    }));
+
+  sections
+    .command('arrange')
+    .description('Arrange sections in one go (owner-only), all or nothing: make, rename, order and fill them, and remove some')
+    .requiredOption('--vault <id>')
+    .requiredOption('--file <path>', 'JSON: { "sections": [{ "section_id"?, "name", "description"?, "item_ids"? }], "remove_section_ids"?: [...] }')
+    .action(action(async ({ opts, g, getClient }) => {
+      const client = getClient();
+      await handleSectionsArrange(client, opts.vault, opts.file, g.table ?? false);
     }));
 }

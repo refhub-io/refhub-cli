@@ -1,6 +1,7 @@
 // src/commands/tags.ts
 import type { Command } from 'commander';
-import { RefHubClient, action } from '../client.js';
+import { RefHubClient, UsageError, action } from '../client.js';
+import { collectOption } from './items.js';
 import { format } from '../format.js';
 
 export async function handleTagsList(client: RefHubClient, vaultId: string, tableMode: boolean): Promise<void> {
@@ -51,6 +52,28 @@ export async function handleTagDetach(client: RefHubClient, vaultId: string, ite
   const tagIds = tagsCsv.split(',').map((t) => t.trim());
   const result = await client.detachTags(vaultId, itemId, tagIds);
   format(result, false);
+}
+
+const csv = (value: string | undefined) => (value ?? '').split(',').map((t) => t.trim()).filter(Boolean);
+
+/** tags apply: add and remove tags on up to 50 papers in one go, all or nothing (API 3.22.0+). */
+export async function handleTagApply(
+  client: RefHubClient,
+  vaultId: string,
+  opts: { items: string; add?: string; addName?: string[]; remove?: string },
+  tableMode: boolean,
+): Promise<void> {
+  const add = csv(opts.add), names = (opts.addName ?? []).map((n) => n.trim()).filter(Boolean), remove = csv(opts.remove);
+  if (add.length + names.length + remove.length === 0) {
+    throw new UsageError('invalid_options', 'Give tags to add (--add, --add-name) or to remove (--remove).');
+  }
+  const result = await client.applyTags(vaultId, {
+    item_ids: csv(opts.items),
+    ...(add.length ? { add } : {}),
+    ...(names.length ? { add_names: names } : {}),
+    ...(remove.length ? { remove } : {}),
+  });
+  format(result, tableMode);
 }
 
 export function registerTags(program: Command): void {
@@ -120,5 +143,18 @@ export function registerTags(program: Command): void {
     .action(action(async ({ opts, g, getClient }) => {
       const client = getClient();
       await handleTagDetach(client, opts.vault, opts.item, opts.tags);
+    }));
+
+  tags
+    .command('apply')
+    .description('Add and remove tags on up to 50 items in one go, all or nothing; a tag named with --add-name is created if the vault lacks it')
+    .requiredOption('--vault <id>')
+    .requiredOption('--items <ids>', 'comma-separated item IDs (1 to 50)')
+    .option('--add <ids>', 'comma-separated tag IDs to add')
+    .option('--add-name <name>', 'a tag to add by name, matched in any case; repeat for each', collectOption)
+    .option('--remove <ids>', 'comma-separated tag IDs to remove')
+    .action(action(async ({ opts, g, getClient }) => {
+      const client = getClient();
+      await handleTagApply(client, opts.vault, { items: opts.items, add: opts.add, addName: opts.addName, remove: opts.remove }, g.table ?? false);
     }));
 }

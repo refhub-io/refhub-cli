@@ -51,6 +51,30 @@ export interface LibrarySearchMeta {
   scope: { vaults: 'all' } | { vault_ids: string[]; note: string };
 }
 
+/** POST /tags/apply's answer: what changed. */
+export interface TagApplyResult {
+  item_ids: string[];
+  added_tag_ids: string[];
+  removed_tag_ids: string[];
+  created: { id: string; name: string }[];
+  links_added: number;
+  links_removed: number;
+}
+
+/** POST /sections/arrange's body: sections in their new order, and sections to remove. */
+export interface SectionArrangement {
+  sections?: { section_id?: string; name: string; description?: string | null; item_ids?: string[] }[];
+  remove_section_ids?: string[];
+}
+
+/** POST /sections/arrange's answer. */
+export interface SectionArrangeResult {
+  section_ids: string[];
+  placed: number;
+  emptied: number;
+  removed: number;
+}
+
 /** SECTION_SELECT. */
 export type Section = Pick<Row<'vault_sections'>, 'id' | 'vault_id' | 'name' | 'description' | 'position' | 'created_at' | 'updated_at'>;
 

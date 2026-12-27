@@ -6,6 +6,16 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.5.0 was not tracked in this file.
 
+## [3.2.0] - 2026-12-27
+
+### Added
+- **`refhub tags apply`** (API 3.22.0, refhub-io/.netlify#143; part of refhub-io/.netlify#102): adds and removes tags on up to 50 items in one go, all or nothing. Tags come as ids (`--add`, `--remove`) or names (`--add-name`, repeatable; a name the vault lacks is created).
+- **`refhub sections arrange --file <arrangement.json>`**: the owner's sections in one go, all or nothing. It makes, renames, orders and fills sections, and removes some.
+- Client methods `applyTags` and `arrangeSections`, with drift-check sample calls.
+
+### Changed
+- `refhub.api` is now `>=3.22.0 <4`; `api-openapi.json` is re-pinned from API 3.22.0.
+
 ## [3.1.0] - 2026-12-27
 
 ### Added

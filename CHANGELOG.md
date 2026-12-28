@@ -10,6 +10,8 @@ project uses [Semantic Versioning](https://semver.org/). History prior to
 
 ### Added
 - **Dependabot** (`.github/dependabot.yml`): npm updates once a month, minor and patch grouped into one PR, majors on their own. Security fixes open immediately once alerts are on in the repository settings.
+### Changed
+- **Database types synced with refhub.io** (`npm run types:sync`): `api_keys.oauth_client_id` and the `oauth_clients` and `oauth_requests` tables from refhub's OAuth server (refhub.io #513). Types only; the CLI's behaviour doesn't change.
 
 ## [3.2.0] - 2026-12-27
 

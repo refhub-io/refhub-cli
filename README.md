@@ -5,6 +5,9 @@
 
 [![npm](https://img.shields.io/npm/v/@refhub/cli?style=flat-square)](https://www.npmjs.com/package/@refhub/cli)
 
+> **cli 4.0 needs node 22.12 or newer.** on node 18 or 20, install the last 3.x release instead:
+> `npm install -g @refhub/cli@3`. see [node compatibility](#-node-compatibility).
+
 ---
 
 ## // install
@@ -13,7 +16,20 @@
 npm install -g @refhub/cli
 ```
 
-**requires** node ≥ 18.
+**requires** node ≥ 22.12. on older node, use `npm install -g @refhub/cli@3`.
+
+### // node compatibility
+
+| node | node's own support | cli to use | install |
+|---|---|---|---|
+| 26 | active lts (until apr 2029) | 4.x | `npm install -g @refhub/cli` |
+| 24 | active lts (until apr 2028) | 4.x | `npm install -g @refhub/cli` |
+| 22.12+ | maintenance lts (until apr 2027) | 4.x | `npm install -g @refhub/cli` |
+| 22.0–22.11 | maintenance lts | 3.x | `npm install -g @refhub/cli@3` |
+| 20 | end of life (apr 2026) | 3.x | `npm install -g @refhub/cli@3` |
+| 18 | end of life (apr 2025) | 3.x | `npm install -g @refhub/cli@3` |
+
+3.x gets no new features. check your version with `node --version`.
 
 ### install from source
 

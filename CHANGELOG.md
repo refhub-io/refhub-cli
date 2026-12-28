@@ -8,10 +8,15 @@ project uses [Semantic Versioning](https://semver.org/). History prior to
 
 ## [Unreleased]
 
+## [3.2.1] - 2026-12-28
+
 ### Added
 - **Dependabot** (`.github/dependabot.yml`): npm updates once a month, minor and patch grouped into one PR, majors on their own. Security fixes open immediately once alerts are on in the repository settings.
+
 ### Changed
 - **Database types synced with refhub.io** (`npm run types:sync`): `api_keys.oauth_client_id` and the `oauth_clients` and `oauth_requests` tables from refhub's OAuth server (refhub.io #513). Types only; the CLI's behaviour doesn't change.
+- **Database types synced again:** `merge_vault_copies()` from refhub.io #540 (find_duplicates in a vault). Types only.
+- **Dependencies:** `tsx` 4.21 → 4.23 (Dependabot #45; dev only: `npm run dev` and the smoke test).
 
 ## [3.2.0] - 2026-12-27
 

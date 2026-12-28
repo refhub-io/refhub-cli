@@ -8,6 +8,21 @@ project uses [Semantic Versioning](https://semver.org/). History prior to
 
 ## [Unreleased]
 
+## [4.0.0] - 2026-12-28
+
+### Removed
+- **Node 18 and 20 are no longer supported:** the CLI needs **Node 22.12 or newer** (`engines`). Both are past end of life (April 2025 and April 2026). On Node 18 or 20, stay on 3.x: `npm install -g @refhub/cli@3`.
+
+### Changed
+- **Dependencies:**
+  - `commander` 12 → 15 (Dependabot #47), which needs Node 22.12;
+  - `chalk` 5 → 6 (#49), which needs Node 22;
+  - `@types/node` 20 → 26 (#46).
+- **Output is unchanged:** every command's help (91 commands and subcommands), the errors and the exit codes match 3.2.1, except that commander 15 wraps a few help lines one word differently.
+- **CI runs on Node 22** (it ran on 20).
+- **README:** a note at the top for older Node, and a Node compatibility chart (Node 18–26: each version's support status, and which CLI to install).
+
+
 ## [3.2.1] - 2026-12-28
 
 ### Added

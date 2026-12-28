@@ -22,7 +22,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
 
       # The check calls the built client (dist/) and validates with Ajv: npm ci installs and builds.
       - name: Install

@@ -6,6 +6,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.5.0 was not tracked in this file.
 
+## [Unreleased]
+
+### Changed
+- **Database types synced with refhub.io** (`npm run types:sync`): `api_keys.oauth_client_id` and the `oauth_clients` and `oauth_requests` tables from refhub's OAuth server (refhub.io #513). Types only; the CLI's behaviour doesn't change.
+
 ## [3.2.0] - 2026-12-27
 
 ### Added
